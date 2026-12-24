@@ -14,11 +14,26 @@ with a bio hero, experience section, and Backblaze B2-hosted media.
 - No backend, CMS, auth, database, or runtime data fetching.
 - Placeholder content lives in `src/content/site.ts` and is replaced before launch.
 
+## Scope (CMS — PS-002)
+
+- Firebase Auth (email/password) + Firestore only; no custom server, no Firebase Storage.
+- Admin area at `/admin` (lazy-loaded so the public bundle does not include admin code).
+- Protected editing for Bio/contact basics, hero images (B2 keys + alt), social links,
+  resume key, and experience entries (add/edit/delete/reorder).
+- Content stored in one Firestore document, `site/public`; public site fetches it at runtime,
+  with loading/error/empty states and starter placeholder content when no document exists yet.
+- Admin membership via `admins/{uid}` documents created manually (never client-writable);
+  Firestore Security Rules enforce public read and admin-only writes.
+- Emulator-first local setup (`VITE_USE_FIREBASE_EMULATORS=true` in `.env.development`),
+  a local seed script, and rules + unit tests.
+- Media (images, CV) stays in Backblaze B2 via `VITE_MEDIA_BASE_URL`.
+
 ## Branch & PR Tracking
 
 | Task ID | Description | Assigned agent | Branch | Source → Target | PR status | Review status | Test verification | Merge status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-001-site-prototype` | `feature/ps-001-site-prototype → develop` | Local PR description recorded below (no remote attached) | Approved with minor fixes — all findings applied and re-verified 2026-12-24 | Pass: typecheck, lint, build, responsive screenshots at 320/390/768/1440px light + dark (no test runner in prototype) | Merged — squash merge into `develop` on 2026-12-24; feature branch deleted |
+| PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for bio/images/socials/resume/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → develop` | In progress — branch created 2026-12-24 | Pending | Pending | In progress |
 
 ## PR — PS-001
 
