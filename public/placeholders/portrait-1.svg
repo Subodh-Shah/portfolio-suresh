@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Abstract monochrome placeholder portrait">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f4f5"/>
+      <stop offset="1" stop-color="#d4d4d8"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <g stroke="#18181b" stroke-opacity=".08">
+    <path d="M0 120h600M0 240h600M0 360h600M0 480h600M0 600h600M0 720h600"/>
+    <path d="M120 0v800M240 0v800M360 0v800M480 0v800"/>
+  </g>
+  <circle cx="410" cy="300" r="180" fill="#18181b"/>
+  <circle cx="410" cy="300" r="112" fill="none" stroke="#fafafa" stroke-width="2.5"/>
+  <circle cx="410" cy="300" r="10" fill="#fafafa"/>
+  <path d="M0 642C140 548 300 726 600 566V800H0Z" fill="#09090b"/>
+  <circle cx="104" cy="150" r="7" fill="#18181b"/>
+  <text x="42" y="756" font-family="Helvetica, Arial, sans-serif" font-size="19" letter-spacing="7" fill="#fafafa">PORTRAIT 01</text>
+</svg>

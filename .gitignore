@@ -8,8 +8,8 @@ coverage/
 
 # Environment files — never commit local configuration or secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
 *.log

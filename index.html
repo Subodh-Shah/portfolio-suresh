@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Portfolio of Suresh — software engineer. Simple, useful software."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Suresh — Portfolio</title>
+    <script>
+      // No-FOUC theme bootstrap: apply the stored (or system) theme before
+      // first paint so the canvas and scrollbars never flash the wrong scheme.
+      // Storage access is allowed to fail without losing the system preference.
+      (function () {
+        var dark = Boolean(
+          window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches,
+        );
+        try {
+          var stored = localStorage.getItem("theme");
+          if (stored === "dark") dark = true;
+          else if (stored === "light") dark = false;
+        } catch (e) {
+          /* private mode etc. — fall back to the system preference */
+        }
+        var root = document.documentElement;
+        root.classList.toggle("dark", dark);
+        root.style.colorScheme = dark ? "dark" : "light";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", dark ? "#09090b" : "#ffffff");
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

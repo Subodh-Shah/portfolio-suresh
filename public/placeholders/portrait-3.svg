@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Abstract gray placeholder portrait">
+  <rect width="600" height="800" fill="#d4d4d8"/>
+  <path d="M0 0H600V250C420 400 180 130 0 320Z" fill="#18181b"/>
+  <circle cx="446" cy="238" r="92" fill="#fafafa"/>
+  <circle cx="446" cy="238" r="54" fill="#18181b"/>
+  <g stroke="#18181b" stroke-width="1.5" stroke-opacity=".28">
+    <path d="M0 520h600M0 580h600M0 640h600M0 700h600"/>
+  </g>
+  <rect x="64" y="440" width="190" height="190" rx="95" fill="#09090b"/>
+  <rect x="112" y="488" width="94" height="94" rx="47" fill="#fafafa"/>
+  <text x="42" y="756" font-family="Helvetica, Arial, sans-serif" font-size="19" letter-spacing="7" fill="#18181b">PORTRAIT 03</text>
+</svg>

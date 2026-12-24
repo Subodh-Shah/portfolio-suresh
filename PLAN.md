@@ -18,7 +18,48 @@ with a bio hero, experience section, and Backblaze B2-hosted media.
 
 | Task ID | Description | Assigned agent | Branch | Source → Target | PR status | Review status | Test verification | Merge status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent | `feature/ps-001-site-prototype` | `develop → develop` | Pending | Pending | Pending | Pending |
+| PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-001-site-prototype` | `feature/ps-001-site-prototype → develop` | Local PR description recorded below (no remote attached) | Approved with minor fixes — all findings applied and re-verified 2026-12-24 | Pass: typecheck, lint, build, responsive screenshots at 320/390/768/1440px light + dark (no test runner in prototype) | Merged — squash merge into `develop` on 2026-12-24; feature branch deleted |
+
+## PR — PS-001
+
+**Title:** `feat(prototype): build responsive monochrome single-page portfolio`
+**Task:** PS-001
+**Source → Target:** `feature/ps-001-site-prototype → develop` (squash merge)
+
+**Summary**
+
+- Fresh Vite 8 + React 19 + TypeScript + Tailwind CSS 4 scaffold (no backend/CMS).
+- Monochrome light/dark design system with Inter Variable + Source Serif 4.
+- Responsive sticky header with active-section nav, hero bio with 3-image stack,
+  experience list, minimal footer.
+- Theme toggle with pre-paint bootstrap, localStorage persistence, cross-tab and
+  OS-change sync; no flash of wrong theme.
+- Backblaze B2 media resolver (`VITE_MEDIA_BASE_URL`) with local placeholders until
+  real keys are available.
+- README covering setup, content editing, B2 bucket setup, responsive behavior,
+  accessibility, and deployment.
+
+**Review**
+
+- Independent reviewer verdict: approve with minor fixes (no blockers).
+- Applied: single scroll offset for anchor targets; accurate PLAN/README wording;
+  composite React keys; date-period guard; footer/hero touch-target sizing;
+  system-theme fallback when storage is unavailable; OS-theme change listener;
+  theme-color sync; long-word wrapping; new-tab/download cues and sr-only text;
+  list semantics (`role="list"`), skip-link `tabIndex`, lazy loading of back cards;
+  `.env.*` ignore rules; removed `text-rendering: optimizeLegibility`.
+- Not changed (documented trade-off): font preloading (hash-addressed Vite assets;
+  fonts are small and `font-display: swap` is set).
+
+**Testing evidence**
+
+- `npm run typecheck` — pass.
+- `npm run lint` — pass.
+- `npm run build` — pass. Output: ~7.4 KB gz app JS, ~68 KB gz React vendor JS,
+  ~6.1 KB gz CSS, two Latin variable woff2 fonts (~48–51 KB each).
+- Headless Firefox screenshots reviewed: 320px, 390px, 768px, 1440px in light
+  mode and 390px in dark mode; no horizontal overflow, theme tokens verified.
+- No automated test runner in the prototype scope (documented in Decisions).
 
 ## Merge & Review Policy
 
@@ -37,5 +78,16 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 
 - Single-page site; no router/CMS/Firebase in the prototype.
 - Media (portraits, CV) served from a public Backblaze B2 bucket/CDN. Only the public base URL is exposed via `VITE_MEDIA_BASE_URL`; no B2 credentials ever reach the client.
-- Placeholder assets under `public/placeholders/` are used only until real B2 keys are supplied.
+- Placeholder assets under `public/placeholders/` are used only until real B2 object keys are supplied.
 - No animation library; CSS transitions/keyframes respect `prefers-reduced-motion`.
+- No automated test runner in the prototype scope; verification is via typecheck, lint, production build, and responsive visual checks. A test setup can be added with the test branch convention when functionality warrants it.
+- No Git remote is attached yet, so the PR description and evidence are tracked here until a remote host is configured.
+
+## Integration Log
+
+| Date | Task | Event | Details |
+| --- | --- | --- | --- |
+| 2026-12-24 | PS-001 | Branch created | `feature/ps-001-site-prototype` from `develop` |
+| 2026-12-24 | PS-001 | Review completed | Independent reviewer: approve with minor fixes (no blockers) |
+| 2026-12-24 | PS-001 | Fixes verified | Review findings applied; typecheck, lint, build, and responsive checks pass |
+| 2026-12-24 | PS-001 | Squash merged | `feature/ps-001-site-prototype` → `develop`; temporary branch deleted; awaiting prototype acceptance before `release/v0.1.0` |
