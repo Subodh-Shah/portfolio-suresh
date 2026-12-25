@@ -2,6 +2,7 @@ import type { B2Env } from "../functions-lib/b2";
 import { SECURITY_HEADERS } from "../functions-lib/securityHeaders";
 import { handleMediaDownload } from "../functions/api/media/download";
 import { handleMediaUpload } from "../functions/api/media/upload";
+import { staticAssetCacheControl } from "./utils/staticAssetCache";
 
 interface AssetBinding {
   fetch(request: Request): Promise<Response>;
@@ -40,6 +41,11 @@ export default {
       response = await env.ASSETS.fetch(request);
     }
 
-    return applySecurityHeaders(response, request);
+    const result = applySecurityHeaders(response, request);
+    if (!pathname.startsWith("/api/")) {
+      const cacheControl = staticAssetCacheControl(request, result);
+      if (cacheControl !== null) result.headers.set("Cache-Control", cacheControl);
+    }
+    return result;
   },
 };

@@ -1,6 +1,7 @@
 import {
   doc,
   getDoc,
+  getDocFromServer,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -15,6 +16,7 @@ import {
 } from "../utils/siteContent";
 import { validateSiteContent } from "../utils/siteValidation";
 import { cached, invalidateCache } from "./contentCache";
+import { writePublicSiteCache } from "./publicSiteCache";
 
 /**
  * Site content lives in one Firestore document: site/public.
@@ -31,30 +33,45 @@ function readTimestamp(value: unknown): Date | null {
   return null;
 }
 
-/**
- * Loads the saved site content, or null when no document exists yet.
- * Results are cached briefly in memory; failed reads are never cached.
- */
+async function readSiteContent(serverOnly: boolean): Promise<SavedSite | null> {
+  const { db } = getFirebaseRuntime();
+  try {
+    const reference = doc(db, SITE_COLLECTION, SITE_DOCUMENT);
+    const snapshot = await (serverOnly ? getDocFromServer(reference) : getDoc(reference));
+    if (!snapshot.exists()) return null;
+
+    const data: unknown = snapshot.data();
+    const site = normalizeSiteContent(data);
+    if (site === null) return null;
+
+    const updatedAt =
+      typeof data === "object" && data !== null && "updatedAt" in data
+        ? readTimestamp((data as { updatedAt?: unknown }).updatedAt)
+        : null;
+    return { site, updatedAt };
+  } catch (error) {
+    throw toAppError(error);
+  }
+}
+
+/** Loads the saved site content, sharing a short-lived in-memory read. */
 export async function getSiteContent(): Promise<SavedSite | null> {
-  return cached(CACHE_KEY, async () => {
-    const { db } = getFirebaseRuntime();
-    try {
-      const snapshot = await getDoc(doc(db, SITE_COLLECTION, SITE_DOCUMENT));
-      if (!snapshot.exists()) return null;
+  return cached(CACHE_KEY, () => readSiteContent(false));
+}
 
-      const data: unknown = snapshot.data();
-      const site = normalizeSiteContent(data);
-      if (site === null) return null;
+let refreshing: Promise<SavedSite | null> | null = null;
 
-      const updatedAt =
-        typeof data === "object" && data !== null && "updatedAt" in data
-          ? readTimestamp((data as { updatedAt?: unknown }).updatedAt)
-          : null;
-      return { site, updatedAt };
-    } catch (error) {
-      throw toAppError(error);
-    }
-  });
+/** Share a fresh read across simultaneous public refreshes. */
+export function refreshSiteContent(): Promise<SavedSite | null> {
+  if (refreshing !== null) return refreshing;
+  invalidateCache(CACHE_KEY);
+  // Only a server response should advance the public cache's freshness time.
+  const request = cached(CACHE_KEY, () => readSiteContent(true));
+  refreshing = request;
+  void request.finally(() => {
+    if (refreshing === request) refreshing = null;
+  }).catch(() => {});
+  return request;
 }
 
 /**
@@ -85,5 +102,7 @@ export async function saveSiteContent(site: SiteContent): Promise<SavedSite> {
   }
 
   invalidateCache("site");
-  return { site: normalized, updatedAt: new Date() };
+  const saved = { site: normalized, updatedAt: new Date() };
+  writePublicSiteCache(saved);
+  return saved;
 }

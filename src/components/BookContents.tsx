@@ -159,6 +159,7 @@ export function BookContents({ mode, activeId, onNavigate }: BookContentsProps) 
                 href={chapter.href}
                 aria-current={isActive ? "location" : undefined}
                 onClick={(event) => {
+                  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   navigate(chapter.id);
                 }}
@@ -206,6 +207,11 @@ export function BookContents({ mode, activeId, onNavigate }: BookContentsProps) 
         <li>
           <a
             href="/"
+            onClick={(event) => {
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              navigate("profile");
+            }}
             className="group flex min-h-12 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <ArrowLeft aria-hidden="true" className="size-4 shrink-0 text-accent" />

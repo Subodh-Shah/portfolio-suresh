@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 
 import type { HeroImage } from "../types/site";
 import { mediaUrl } from "../utils/media";
+import { PublicImage } from "./PublicImage";
 
 interface HeroImageStackProps {
   images: HeroImage[];
@@ -40,7 +41,7 @@ export function HeroImageStack({ images }: HeroImageStackProps) {
             CARD_POSITIONS[index],
           )}
         >
-          <img
+          <PublicImage
             src={image.src}
             alt={image.alt}
             width={600}

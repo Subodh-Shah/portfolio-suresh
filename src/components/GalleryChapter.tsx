@@ -12,6 +12,7 @@ import type { SiteContent } from "../types/site";
 import { usePageScrollLock } from "../hooks/usePageScrollLock";
 import { mediaDownloadUrl, mediaUrl } from "../utils/media";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
+import { PublicImage } from "./PublicImage";
 
 export type PhotoGallerySite = Pick<SiteContent, "images" | "profilePhotoKey" | "passportPhotoKey">;
 
@@ -341,7 +342,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
                     <article className="group relative overflow-hidden rounded-2xl border border-border bg-card">
                       <div className="relative">
                         <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full touch-auto overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                          <img src={item.url} alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
+                          <PublicImage src={item.url} alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
                         </button>
                         <button
                           type="button"
@@ -365,7 +366,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         <dialog ref={dialogRef} aria-label={`Image preview: ${selected.title}`} onCancel={(event) => { event.preventDefault(); setSelectedId(null); }} onClick={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }} className="fixed inset-0 m-0 grid h-dvh max-h-none w-screen max-w-none place-items-center overscroll-none border-0 bg-black/85 p-4 text-white backdrop:bg-black">
           <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col items-center">
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white"><p className="truncate text-sm font-medium">{selected.title}</p><button ref={closeButtonRef} type="button" onClick={() => setSelectedId(null)} aria-label="Close image preview" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><X aria-hidden="true" className="size-5" /></button></div>
-            <img src={selected.url} alt={selected.title} className="max-h-[calc(90dvh-7rem)] max-w-full rounded-xl object-contain shadow-2xl" />
+            <PublicImage src={selected.url} alt={selected.title} className="max-h-[calc(90dvh-7rem)] max-w-full rounded-xl object-contain shadow-2xl" />
             <div className="mt-3 flex items-center gap-3">
               <button type="button" onClick={() => { const next = (selectedImageIndex - 1 + selectedImages.length) % selectedImages.length; setSelectedId(selectedImages[next]?.id ?? null); }} aria-label="Previous image" className="grid size-11 place-items-center rounded-full border border-white/30 text-white hover:bg-white/10"><ChevronLeft aria-hidden="true" /></button>
               <button type="button" onClick={() => void saveItem(selected)} className="btn btn-secondary border-white/30 bg-white/10 text-white hover:bg-white/20"><Download aria-hidden="true" className="size-4" />Download photo</button>

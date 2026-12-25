@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { HeroImage, SiteContent } from "../types/site";
 import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
 import { DocumentCard, type PublicDocument } from "./DocumentCard";
+import { PublicImage } from "./PublicImage";
 
 interface HomeSectionsProps {
   site: SiteContent;
+  onNavigate: (path: string) => void;
 }
 
 interface PhotoRecord extends HeroImage {
@@ -48,10 +50,15 @@ function getPhotos(site: SiteContent): PhotoRecord[] {
   return photos;
 }
 
-function BrowseAllLink({ href, label }: { href: string; label: string }) {
+function BrowseAllLink({ href, label, onNavigate }: { href: string; label: string; onNavigate: (path: string) => void }) {
   return (
     <a
       href={href}
+      onClick={(event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        onNavigate(href);
+      }}
       aria-label={`Browse all ${label.toLowerCase()}`}
       className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-accent/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
     >
@@ -175,7 +182,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
                 aria-hidden={ratios[photo.key] ? undefined : true}
                 className={`absolute inset-0 block touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${ratios[photo.key] ? "" : "invisible"}`}
               >
-                <img
+                <PublicImage
                   src={photo.previewUrl}
                   alt={photo.alt}
                   loading={index < 2 ? "eager" : "lazy"}
@@ -215,7 +222,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
   );
 }
 
-export function HomeSections({ site }: HomeSectionsProps) {
+export function HomeSections({ site, onNavigate }: HomeSectionsProps) {
   const documents = getDocuments(site);
   const photos = getPhotos(site);
   const photoPreviews = photos.slice(0, 5);
@@ -261,7 +268,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
           )}
 
           <div className="mt-auto flex justify-end border-t border-border/80 pt-3">
-            <BrowseAllLink href="/documents" label="documents" />
+            <BrowseAllLink href="/documents" label="documents" onNavigate={onNavigate} />
           </div>
         </div>
       </section>
@@ -301,7 +308,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
           )}
 
           <div className="mt-auto flex justify-end border-t border-border/80 pt-3">
-            <BrowseAllLink href="/photos" label="photos" />
+            <BrowseAllLink href="/photos" label="photos" onNavigate={onNavigate} />
           </div>
         </div>
       </section>

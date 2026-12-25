@@ -8,7 +8,7 @@ import type { PhotoGallerySite } from "./components/GalleryChapter";
 import { NotWritten } from "./components/NotWritten";
 import { PublicStatus } from "./components/PublicStatus";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { useAsync } from "./hooks/useAsync";
+import { usePublicSiteContent } from "./hooks/usePublicSiteContent";
 import { useBookRoute } from "./hooks/useBookRoute";
 import type { SiteContent } from "./types/site";
 import { isPlaceholderMedia, mediaUrl } from "./utils/media";
@@ -39,11 +39,6 @@ const HomeSections = lazy(async () => {
   const module = await import("./components/HomeSections");
   return { default: module.HomeSections };
 });
-
-async function loadPublicSiteContent() {
-  const { getSiteContent } = await import("./services/siteService");
-  return getSiteContent();
-}
 
 function useDocumentMeta(site: SiteContent | null, path: string, activeId: string): void {
   useEffect(() => {
@@ -99,7 +94,7 @@ function hasPublicDocuments(site: SiteContent): boolean {
 }
 
 export function PublicSite() {
-  const query = useAsync(loadPublicSiteContent, []);
+  const query = usePublicSiteContent();
   const saved = query.status === "success" ? query.data : null;
   const site = saved?.site ?? null;
   const { path, activeId, navigate, navigateToSection } = useBookRoute();
@@ -200,7 +195,7 @@ export function PublicSite() {
                 <Hero site={site} />
               </div>
               <Suspense fallback={<p role="status" className="container-page py-8 text-sm text-muted-foreground">Loading records…</p>}>
-                <HomeSections site={site} />
+                <HomeSections site={site} onNavigate={navigate} />
               </Suspense>
               <ExperienceSection entries={site.experience} />
             </>
