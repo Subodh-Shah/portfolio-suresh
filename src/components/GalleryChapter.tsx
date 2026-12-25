@@ -69,7 +69,7 @@ function uniqueFilename(name: string, used: Set<string>) {
   return candidate;
 }
 
-async function downloadOne(item: GalleryItem): Promise<"shared" | "downloaded" | "cancelled" | "direct"> {
+async function downloadOne(item: GalleryItem): Promise<"downloaded" | "direct"> {
   let blob: Blob;
   try {
     const response = await fetch(item.downloadUrl, { mode: "cors", credentials: "omit" });
@@ -82,25 +82,11 @@ async function downloadOne(item: GalleryItem): Promise<"shared" | "downloaded" |
     const fallback = document.createElement("a");
     fallback.href = item.downloadUrl;
     fallback.download = item.filename;
-    fallback.target = "_blank";
     fallback.rel = "noopener noreferrer";
     document.body.append(fallback);
     fallback.click();
     fallback.remove();
     return "direct";
-  }
-
-  const file = new File([blob], item.filename, {
-    type: blob.type || "application/octet-stream",
-  });
-  if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: item.title });
-      return "shared";
-    } catch (cause) {
-      if (cause instanceof DOMException && cause.name === "AbortError") return "cancelled";
-      // If a platform share sheet fails, fall back to the browser download.
-    }
   }
 
   const localUrl = URL.createObjectURL(blob);
@@ -221,9 +207,8 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
     setNotice("");
     try {
       const result = await downloadOne(item);
-      if (result === "shared") setNotice(`Choose where to save or share ${item.filename}.`);
-      else if (result === "downloaded") setNotice(`${item.filename} was sent to your browser downloads.`);
-      else if (result === "direct") setNotice(`Your browser opened ${item.filename} directly. If it opens in a tab, use the browser’s Save or Download option.`);
+      if (result === "downloaded") setNotice(`${item.filename} was sent to your browser downloads.`);
+      else setNotice(`Download started for ${item.filename}.`);
     } catch {
       setNotice(`Could not download ${item.title}. Open the original file and use your browser’s Save or Download option.`);
     }

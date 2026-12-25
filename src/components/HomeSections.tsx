@@ -19,7 +19,6 @@ interface DocumentRecord {
 interface PhotoRecord extends HeroImage {
   title: string;
   previewUrl: string;
-  downloadUrl: string;
 }
 
 function getMediaUrls(key: string | undefined): { previewUrl: string; downloadUrl: string } | null {
@@ -44,7 +43,7 @@ function getPhotos(site: SiteContent): PhotoRecord[] {
     const urls = getMediaUrls(image.key);
     if (urls === null) return;
     seenKeys.add(image.key);
-    photos.push({ ...image, title, ...urls });
+    photos.push({ ...image, title, previewUrl: urls.previewUrl });
   };
 
   if (site.profilePhotoKey) {
@@ -205,17 +204,6 @@ export function HomeSections({ site }: HomeSectionsProps) {
                       decoding="async"
                       className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
                     />
-                  </a>
-                  <a
-                    href={photo.downloadUrl}
-                    download
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Download ${photo.title}`}
-                    title={`Download ${photo.title}`}
-                    className="absolute top-2 right-2 grid size-11 place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Download aria-hidden="true" className="size-4 text-accent" strokeWidth={1.8} />
                   </a>
                 </li>
               ))}
