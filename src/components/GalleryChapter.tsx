@@ -349,7 +349,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
                           onClick={() => void saveItem(item)}
                           aria-label={`Download ${item.title}`}
                           title="Download photo"
-                          className="absolute top-2 right-2 grid size-11 place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          className="absolute top-2 right-2 grid size-11 cursor-pointer place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                         >
                           <Download aria-hidden="true" className="size-4 text-accent" />
                         </button>
