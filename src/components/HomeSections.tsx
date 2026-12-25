@@ -112,6 +112,9 @@ export function HomeSections({ site }: HomeSectionsProps) {
   const documents = getDocuments(site);
   const photos = getPhotos(site);
   const photoPreviews = photos.slice(0, 4);
+  const mobilePhotoColumnWidth = photoPreviews.length > 2
+    ? "auto-cols-[minmax(0,84%)]"
+    : "auto-cols-[minmax(0,100%)]";
 
   return (
     <div className="container-page space-y-14 pb-14 sm:space-y-20 sm:pb-16">
@@ -186,23 +189,26 @@ export function HomeSections({ site }: HomeSectionsProps) {
             <ul
               role="list"
               aria-label="Photo previews; swipe horizontally on small screens to see more"
-              className="grid min-w-0 grid-flow-col auto-cols-[88%] gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-2 touch-pan-x md:grid-flow-row md:auto-cols-auto md:grid-cols-4 md:overflow-visible md:pb-0"
+              className={`grid min-h-0 flex-1 grid-flow-col grid-rows-2 ${mobilePhotoColumnWidth} gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-2 touch-auto md:flex-none md:grid-flow-row md:grid-rows-1 md:auto-cols-auto md:grid-cols-4 md:overflow-visible md:pb-0`}
             >
-              {photoPreviews.map((photo) => (
-                <li key={photo.key} className="relative min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-muted/50">
+              {photoPreviews.map((photo, index) => (
+                <li
+                  key={photo.key}
+                  className={`relative h-full min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-muted/50 ${photoPreviews.length % 2 === 1 && index === photoPreviews.length - 1 ? "row-span-2" : ""}`}
+                >
                   <a
                     href={photo.previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open photo: ${photo.title}`}
-                    className="group block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    className="group block h-full touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <img
                       src={photo.previewUrl}
                       alt={photo.alt}
                       loading="lazy"
                       decoding="async"
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] md:h-auto md:aspect-[4/3]"
                     />
                   </a>
                 </li>

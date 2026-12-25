@@ -328,16 +328,15 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
               <div className="mb-4 flex items-center gap-3"><ImageIcon aria-hidden="true" className="size-4 text-muted-foreground" /><h2 id="gallery-images-heading" className="font-serif text-xl font-semibold">{activeAlbum === "profile" ? "Portfolio portrait" : activeAlbum === "passport" ? "Passport-size photo" : activeAlbum === "photos" ? "Work photos" : "Photos"}</h2><span className="text-sm text-muted-foreground">{images.length}</span></div>
               <ul
                 role="list"
-                tabIndex={0}
-                aria-label="Photo collection. Swipe horizontally on small screens to browse."
-                className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background md:grid md:grid-cols-3 md:overflow-visible md:pb-0 lg:grid-cols-4"
+                aria-label="Photo collection"
+                className="grid grid-cols-1 touch-auto gap-4 md:grid-cols-3 lg:grid-cols-4"
               >
                 {images.map((item) => (
-                  <li key={item.id} className="min-w-0 w-[min(80vw,18rem)] shrink-0 snap-start md:w-auto">
+                  <li key={item.id} className="min-w-0">
                     <article className="group relative overflow-hidden rounded-2xl border border-border bg-card">
                       <div className="relative">
-                        <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                          <img src={item.url} alt={item.title} loading="lazy" decoding="async" className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] ${item.album === "profile" ? "aspect-[3/4]" : item.album === "passport" ? "aspect-[7/9]" : "aspect-[4/3]"}`} />
+                        <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full touch-auto overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                          <img src={item.url} alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
                         </button>
                         <button
                           type="button"
