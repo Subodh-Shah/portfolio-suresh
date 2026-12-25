@@ -7,6 +7,8 @@ import type { SavedSite, SiteContent } from "../../types/site";
 import {
   applyBioForm,
   bioFormFromSite,
+  LIMITS,
+  MIN_LIMITS,
   normalizeBioForm,
   validateBioForm,
   type BioFormValues,
@@ -110,6 +112,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             id="bio-name"
             label="Name"
             required
+            minLength={MIN_LIMITS.name}
+            maxLength={LIMITS.name}
             value={values.name}
             error={errors.name}
             disabled={busy}
@@ -120,6 +124,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             id="bio-role"
             label="Role"
             required
+            minLength={MIN_LIMITS.role}
+            maxLength={LIMITS.role}
             value={values.role}
             error={errors.role}
             disabled={busy}
@@ -129,6 +135,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
           <TextField
             id="bio-location"
             label="Location"
+            minLength={MIN_LIMITS.location}
+            maxLength={LIMITS.location}
             value={values.location}
             error={errors.location}
             disabled={busy}
@@ -140,6 +148,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             id="bio-email"
             label="Email"
             type="email"
+            minLength={MIN_LIMITS.email}
+            maxLength={LIMITS.email}
             inputMode="email"
             autoComplete="email"
             value={values.email}
@@ -154,6 +164,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
               id="bio-intro"
               label="Introduction"
               required
+              minLength={MIN_LIMITS.intro}
+              maxLength={LIMITS.intro}
               rows={5}
               value={values.intro}
               error={errors.intro}
@@ -208,6 +220,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
           <TextField
             id="bio-footer-note"
             label="Footer note"
+            minLength={MIN_LIMITS.footerNote}
+            maxLength={LIMITS.footerNote}
             value={values.footerNote}
             error={errors.footerNote}
             disabled={busy}

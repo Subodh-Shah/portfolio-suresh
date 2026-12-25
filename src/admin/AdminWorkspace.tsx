@@ -3,7 +3,7 @@ import { ExternalLink, LoaderCircle } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 import { ThemeToggle } from "../components/ThemeToggle";
-import { starterSite } from "../content/site";
+import { emptySite } from "../content/emptySite";
 import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../hooks/useAuth";
 import { getSiteContent } from "../services/siteService";
@@ -59,7 +59,7 @@ export function AdminWorkspace() {
   const saved: SavedSite | null | undefined =
     edited !== null ? edited.value : settled ? (query.data ?? null) : undefined;
 
-  const baseSite = saved?.site ?? starterSite;
+  const baseSite = saved?.site ?? emptySite;
 
   function handleSaved(next: SavedSite): void {
     setEdited({ value: next });
@@ -187,9 +187,8 @@ export function AdminWorkspace() {
               {saved === null && (
                 <div className="mt-5">
                   <Alert tone="info">
-                    Nothing has been saved yet, so the public
-                    site is showing the bundled starter content. Edit a section
-                    and save to publish your first version.
+                    Nothing has been published yet. Add the real details you
+                    want visitors to see, then save a section to publish them.
                   </Alert>
                 </div>
               )}

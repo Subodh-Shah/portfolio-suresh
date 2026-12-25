@@ -1,4 +1,4 @@
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 import { isEmulatorMode } from "../config/firebase";
@@ -7,6 +7,7 @@ import { isAppError } from "../utils/firebaseErrors";
 import {
   LIMITS,
   MAX_LOGIN_PASSWORD_LENGTH,
+  MIN_LIMITS,
   MIN_LOGIN_PASSWORD_LENGTH,
   validateLoginForm,
   type FieldErrors,
@@ -23,6 +24,8 @@ export function AdminLogin() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -40,7 +43,7 @@ export function AdminLogin() {
 
     setSubmitting(true);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, rememberMe);
       // On success AuthProvider transitions the gate away from this screen.
     } catch (error) {
       toast.show(
@@ -88,6 +91,7 @@ export function AdminLogin() {
               value={email}
               error={fieldErrors.email}
               disabled={submitting}
+              minLength={MIN_LIMITS.email}
               maxLength={LIMITS.email}
               onChange={(value) => {
                 setEmail(value);
@@ -104,7 +108,7 @@ export function AdminLogin() {
             <TextField
               id="login-password"
               label="Password"
-              type="password"
+              type={passwordVisible ? "text" : "password"}
               autoComplete="current-password"
               required
               minLength={MIN_LOGIN_PASSWORD_LENGTH}
@@ -112,6 +116,27 @@ export function AdminLogin() {
               value={password}
               error={fieldErrors.password}
               disabled={submitting}
+              trailingAction={(
+                <button
+                  type="button"
+                  aria-label={passwordVisible ? "Hide password" : "Show password"}
+                  aria-pressed={passwordVisible}
+                  aria-controls="login-password"
+                  title={passwordVisible ? "Hide password" : "Show password"}
+                  disabled={submitting}
+                  onClick={(event) => {
+                    setPasswordVisible((visible) => !visible);
+                    event.currentTarget.focus();
+                  }}
+                  className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {passwordVisible ? (
+                    <EyeOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                  ) : (
+                    <Eye aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                  )}
+                </button>
+              )}
               onChange={(value) => {
                 setPassword(value);
                 if (fieldErrors.password !== undefined) {
@@ -123,6 +148,23 @@ export function AdminLogin() {
                 }
               }}
             />
+
+            <div className="space-y-1">
+              <label htmlFor="login-remember-me" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+                <input
+                  id="login-remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  disabled={submitting}
+                  onChange={(event) => setRememberMe(event.currentTarget.checked)}
+                  className="size-4 rounded border-border accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                />
+                Remember me on this browser
+              </label>
+              <p id="login-remember-hint" className="pl-7 text-xs leading-relaxed text-muted-foreground">
+                Leave this off on a shared device. When off, sign-in ends with this browser session.
+              </p>
+            </div>
 
             <button
               type="submit"
@@ -144,12 +186,10 @@ export function AdminLogin() {
             <div className="mt-6 rounded-xl border border-dashed border-border px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
               <p className="font-medium text-foreground">Local emulator mode</p>
               <p className="mt-1">
-                Run <code className="font-mono text-foreground">npm run seed:emulator</code>{" "}
-                with the emulators running, then sign in with{" "}
-                <code className="font-mono text-foreground">admin@example.com</code>{" "}
-                and{" "}
-                <code className="font-mono text-foreground">portfolio123</code>.
-                Seed credentials are local-only.
+                Create an email/password user in the Auth emulator, then add
+                an <code className="font-mono text-foreground">admins/{"{uid}"}</code>{" "}
+                document with <code className="font-mono text-foreground">role: "admin"</code>
+                in the Firestore emulator.
               </p>
             </div>
           )}

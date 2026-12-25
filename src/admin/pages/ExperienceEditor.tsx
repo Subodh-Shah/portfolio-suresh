@@ -20,6 +20,8 @@ import { MAX_EXPERIENCE_ENTRIES } from "../../utils/siteContent";
 import {
   buildExperienceEntry,
   experienceFormFromEntry,
+  LIMITS,
+  MIN_LIMITS,
   normalizeExperienceForm,
   validateExperienceForm,
   type ExperienceFormValues,
@@ -235,6 +237,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               id="experience-role"
               label="Role"
               required
+              minLength={MIN_LIMITS.experienceRole}
+              maxLength={LIMITS.experienceRole}
               value={values.role}
               error={errors.role}
               disabled={busy}
@@ -245,6 +249,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               id="experience-organization"
               label="Organization"
               required
+              minLength={MIN_LIMITS.organization}
+              maxLength={LIMITS.organization}
               value={values.organization}
               error={errors.organization}
               disabled={busy}
@@ -256,6 +262,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               label="Organization URL"
               type="url"
               inputMode="url"
+              minLength={MIN_LIMITS.url}
+              maxLength={LIMITS.url}
               value={values.organizationUrl}
               error={errors.organizationUrl}
               disabled={busy}
@@ -266,6 +274,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
             <TextField
               id="experience-location"
               label="Location"
+              minLength={MIN_LIMITS.experienceLocation}
+              maxLength={LIMITS.experienceLocation}
               value={values.location}
               error={errors.location}
               disabled={busy}
@@ -276,6 +286,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               id="experience-start"
               label="Start"
               required
+              minLength={MIN_LIMITS.period}
+              maxLength={LIMITS.period}
               value={values.start}
               error={errors.start}
               disabled={busy}
@@ -286,6 +298,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               id="experience-end"
               label="End"
               required
+              minLength={MIN_LIMITS.period}
+              maxLength={LIMITS.period}
               value={values.end}
               error={errors.end}
               disabled={busy}
@@ -296,6 +310,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               <TextAreaField
                 id="experience-summary"
                 label="Summary"
+                minLength={MIN_LIMITS.summary}
+                maxLength={LIMITS.summary}
                 rows={4}
                 value={values.summary}
                 error={errors.summary}
@@ -308,6 +324,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               <TextAreaField
                 id="experience-highlights"
                 label="Highlights"
+                minLength={MIN_LIMITS.highlight}
+                maxLength={LIMITS.highlight * LIMITS.highlightsPerRole + LIMITS.highlightsPerRole - 1}
                 rows={4}
                 value={values.highlights}
                 error={errors.highlights}
@@ -321,6 +339,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               <TextField
                 id="experience-tags"
                 label="Tags"
+                minLength={MIN_LIMITS.tag}
+                maxLength={LIMITS.tag * LIMITS.tagsPerRole + LIMITS.tagsPerRole - 1}
                 value={values.tags}
                 error={errors.tags}
                 disabled={busy}

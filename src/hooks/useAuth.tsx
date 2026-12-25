@@ -1,5 +1,8 @@
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   onAuthStateChanged,
+  setPersistence,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -39,7 +42,7 @@ export interface AuthContextValue {
   adminStatus: AdminStatus;
   adminError: AppError | null;
   /** Throws a safe AppError on failure — never a raw Firebase exception. */
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, rememberMe: boolean) => Promise<void>;
   signOutUser: () => Promise<void>;
   /** Re-runs admin verification after a transient failure. */
   recheckAdmin: () => Promise<void>;
@@ -90,9 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [runAdminCheck]);
 
   const signIn = useCallback(
-    async (email: string, password: string): Promise<void> => {
+    async (email: string, password: string, rememberMe: boolean): Promise<void> => {
       try {
-        await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+        const auth = getFirebaseAuth();
+        await setPersistence(
+          auth,
+          rememberMe ? browserLocalPersistence : browserSessionPersistence,
+        );
+        await signInWithEmailAndPassword(auth, email, password);
       } catch (error) {
         const code = getFirebaseCode(error);
         if (code !== null && CREDENTIAL_ERROR_CODES.has(code)) {

@@ -35,6 +35,26 @@ export const LIMITS = {
   tagsPerRole: 20,
 } as const;
 
+export const MIN_LIMITS = {
+  name: 2,
+  role: 2,
+  location: 2,
+  intro: 20,
+  email: 6,
+  mediaKey: 3,
+  footerNote: 3,
+  socialLabel: 1,
+  url: 10,
+  imageAlt: 5,
+  experienceRole: 2,
+  organization: 2,
+  experienceLocation: 2,
+  period: 2,
+  summary: 10,
+  highlight: 10,
+  tag: 1,
+} as const;
+
 export const MIN_LOGIN_PASSWORD_LENGTH = 6;
 export const MAX_LOGIN_PASSWORD_LENGTH = 128;
 
@@ -87,6 +107,17 @@ export function maxLengthError(
     : null;
 }
 
+export function minLengthError(
+  label: string,
+  value: string,
+  min: number,
+): string | null {
+  const length = value.trim().length;
+  return length > 0 && length < min
+    ? `${label} must be at least ${min} characters.`
+    : null;
+}
+
 export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }
@@ -94,11 +125,15 @@ export function isValidEmail(value: string): boolean {
 export function emailError(label: string, value: string): string | null {
   const required = requiredError(label, value);
   if (required !== null) return required;
+  const minimum = minLengthError(label, value, MIN_LIMITS.email);
+  if (minimum !== null) return minimum;
   return isValidEmail(value) ? null : `${label} must be a valid email address.`;
 }
 
 export function optionalEmailError(label: string, value: string): string | null {
   if (isBlank(value)) return null;
+  const minimum = minLengthError(label, value, MIN_LIMITS.email);
+  if (minimum !== null) return minimum;
   return isValidEmail(value) ? null : `${label} must be a valid email address.`;
 }
 
@@ -258,35 +293,45 @@ export function validateBioForm(values: BioFormValues): FieldErrors {
   return compactErrors({
     name:
       requiredError("Name", normalized.name) ??
+      minLengthError("Name", normalized.name, MIN_LIMITS.name) ??
       maxLengthError("Name", normalized.name, LIMITS.name),
     role:
       requiredError("Role", normalized.role) ??
+      minLengthError("Role", normalized.role, MIN_LIMITS.role) ??
       maxLengthError("Role", normalized.role, LIMITS.role),
-    location: maxLengthError("Location", normalized.location, LIMITS.location),
+    location:
+      minLengthError("Location", normalized.location, MIN_LIMITS.location) ??
+      maxLengthError("Location", normalized.location, LIMITS.location),
     intro:
       requiredError("Intro", normalized.intro) ??
+      minLengthError("Intro", normalized.intro, MIN_LIMITS.intro) ??
       maxLengthError("Intro", normalized.intro, LIMITS.intro),
     email:
       maxLengthError("Email", normalized.email, LIMITS.email) ??
       optionalEmailError("Email", normalized.email),
     profilePhotoKey:
+      minLengthError("Profile photo", normalized.profilePhotoKey, MIN_LIMITS.mediaKey) ??
       maxLengthError("Profile photo", normalized.profilePhotoKey, LIMITS.mediaKey) ??
       (normalized.profilePhotoKey !== "" &&
       !isMediaReference(normalized.profilePhotoKey)
         ? "Profile photo must be a B2 object key, a root-relative path, or an https URL."
         : null),
     passportPhotoKey:
+      minLengthError("Passport-size photo", normalized.passportPhotoKey, MIN_LIMITS.mediaKey) ??
       maxLengthError("Passport-size photo", normalized.passportPhotoKey, LIMITS.mediaKey) ??
       (normalized.passportPhotoKey !== "" &&
       !isMediaReference(normalized.passportPhotoKey)
         ? "Passport-size photo must be a B2 object key, a root-relative path, or an https URL."
         : null),
     resumeKey:
+      minLengthError("Resume key", resumeKey, MIN_LIMITS.mediaKey) ??
       maxLengthError("Resume key", resumeKey, LIMITS.mediaKey) ??
       (resumeKey !== "" && !isMediaReference(resumeKey)
         ? "Resume key must be a B2 object key, a root-relative path, or an https URL."
         : null),
-    footerNote: maxLengthError("Footer note", normalized.footerNote, LIMITS.footerNote),
+    footerNote:
+      minLengthError("Footer note", normalized.footerNote, MIN_LIMITS.footerNote) ??
+      maxLengthError("Footer note", normalized.footerNote, LIMITS.footerNote),
   });
 }
 
@@ -321,14 +366,17 @@ export function validateSocials(socials: SocialLink[]): FieldErrors {
     if (label === "" && href === "") return;
     entries[`social-${index}-label`] =
       requiredError("Label", label) ??
+      minLengthError("Label", label, MIN_LIMITS.socialLabel) ??
       maxLengthError("Label", label, LIMITS.socialLabel);
+    const minimumHrefError = minLengthError("URL", href, MIN_LIMITS.url);
     let hrefError = isBlank(href)
       ? "URL is required."
-      : href.length > LIMITS.url
-        ? `URL must be ${LIMITS.url} characters or fewer.`
-        : !isHttpUrl(href)
-          ? "Enter a full URL starting with http:// or https://."
-          : null;
+      : minimumHrefError ??
+        (href.length > LIMITS.url
+          ? `URL must be ${LIMITS.url} characters or fewer.`
+          : !isHttpUrl(href)
+            ? "Enter a full URL starting with http:// or https://."
+            : null);
     if (hrefError === null) {
       const parsed = new URL(href);
       const canonical = `${parsed.origin.toLowerCase()}${parsed.pathname.replace(/\/+$/, "") || "/"}${parsed.search}${parsed.hash}`;
@@ -349,6 +397,9 @@ export function validateImages(images: HeroImage[]): FieldErrors {
     if (key === "" && alt === "") return;
     if (key === "") {
       entries[`image-${index}-key`] = "Image key is required.";
+    } else if (key.length < MIN_LIMITS.mediaKey) {
+      entries[`image-${index}-key`] =
+        `Image key must be at least ${MIN_LIMITS.mediaKey} characters.`;
     } else if (key.length > LIMITS.mediaKey) {
       entries[`image-${index}-key`] =
         `Image key must be ${LIMITS.mediaKey} characters or fewer.`;
@@ -358,6 +409,7 @@ export function validateImages(images: HeroImage[]): FieldErrors {
     }
     entries[`image-${index}-alt`] =
       requiredError("Alt text", alt) ??
+      minLengthError("Alt text", alt, MIN_LIMITS.imageAlt) ??
       maxLengthError("Alt text", alt, LIMITS.imageAlt);
   });
   return compactErrors(entries);
@@ -426,8 +478,11 @@ export function validateExperienceForm(values: ExperienceFormValues): FieldError
   if (highlights.length > LIMITS.highlightsPerRole) {
     highlightsError = `Add at most ${LIMITS.highlightsPerRole} highlights.`;
   } else {
+    const tooShort = highlights.find((line) => line.trim().length < MIN_LIMITS.highlight);
     const tooLong = highlights.find((line) => line.length > LIMITS.highlight);
-    if (tooLong !== undefined) {
+    if (tooShort !== undefined) {
+      highlightsError = `Each highlight must be at least ${MIN_LIMITS.highlight} characters.`;
+    } else if (tooLong !== undefined) {
       highlightsError = `Each highlight must be ${LIMITS.highlight} characters or fewer.`;
     }
   }
@@ -436,36 +491,54 @@ export function validateExperienceForm(values: ExperienceFormValues): FieldError
   if (tags.length > LIMITS.tagsPerRole) {
     tagsError = `Add at most ${LIMITS.tagsPerRole} tags.`;
   } else {
+    const tooShort = tags.find((tag) => tag.length < MIN_LIMITS.tag);
     const tooLong = tags.find((tag) => tag.length > LIMITS.tag);
-    if (tooLong !== undefined) {
+    if (tooShort !== undefined) {
+      tagsError = `Each tag must be at least ${MIN_LIMITS.tag} character.`;
+    } else if (tooLong !== undefined) {
       tagsError = `Each tag must be ${LIMITS.tag} characters or fewer.`;
     }
   }
 
+  const minimumOrganizationUrlError = minLengthError(
+    "Organization URL",
+    organizationUrl,
+    MIN_LIMITS.url,
+  );
+
   return compactErrors({
     role:
       requiredError("Role", normalized.role) ??
+      minLengthError("Role", normalized.role, MIN_LIMITS.experienceRole) ??
       maxLengthError("Role", normalized.role, LIMITS.experienceRole),
     organization:
       requiredError("Organization", normalized.organization) ??
+      minLengthError("Organization", normalized.organization, MIN_LIMITS.organization) ??
       maxLengthError("Organization", normalized.organization, LIMITS.organization),
     organizationUrl:
       organizationUrl.length > LIMITS.url
         ? `Organization URL must be ${LIMITS.url} characters or fewer.`
-        : organizationUrl !== "" && !isHttpUrl(organizationUrl)
-          ? "Enter a full URL starting with http:// or https://."
-          : null,
-    location: maxLengthError("Location", normalized.location, LIMITS.experienceLocation),
+        : minimumOrganizationUrlError ??
+          (organizationUrl !== "" && !isHttpUrl(organizationUrl)
+            ? "Enter a full URL starting with http:// or https://."
+            : null),
+    location:
+      minLengthError("Location", normalized.location, MIN_LIMITS.experienceLocation) ??
+      maxLengthError("Location", normalized.location, LIMITS.experienceLocation),
     start:
       requiredError("Start", normalized.start) ??
+      minLengthError("Start", normalized.start, MIN_LIMITS.period) ??
       maxLengthError("Start", normalized.start, LIMITS.period) ??
       invalidStructuredPeriodError(normalized.start),
     end:
       requiredError("End", normalized.end) ??
+      minLengthError("End", normalized.end, MIN_LIMITS.period) ??
       maxLengthError("End", normalized.end, LIMITS.period) ??
       invalidStructuredPeriodError(normalized.end) ??
       experiencePeriodOrderError(normalized.start, normalized.end),
-    summary: maxLengthError("Summary", normalized.summary, LIMITS.summary),
+    summary:
+      minLengthError("Summary", normalized.summary, MIN_LIMITS.summary) ??
+      maxLengthError("Summary", normalized.summary, LIMITS.summary),
     highlights: highlightsError,
     tags: tagsError,
   });

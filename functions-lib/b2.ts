@@ -10,11 +10,18 @@ export interface B2Env {
   VITE_FIREBASE_PROJECT_ID?: string;
   FIREBASE_WEB_API_KEY?: string;
   VITE_FIREBASE_API_KEY?: string;
+  API_RATE_LIMITER?: RateLimitBinding;
+  UPLOAD_USER_RATE_LIMITER?: RateLimitBinding;
+}
+
+export interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 function required(env: B2Env, key: keyof B2Env): string {
-  const value = env[key]?.trim();
-  if (!value) throw new Error(`Missing server setting: ${key}`);
+  const candidate = env[key];
+  const value = typeof candidate === "string" ? candidate.trim() : "";
+  if (value === "") throw new Error(`Missing server setting: ${key}`);
   return value;
 }
 

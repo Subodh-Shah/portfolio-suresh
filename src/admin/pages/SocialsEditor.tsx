@@ -6,7 +6,13 @@ import { saveSiteContent } from "../../services/siteService";
 import type { SavedSite, SiteContent } from "../../types/site";
 import { createId } from "../../utils/ids";
 import { MAX_SOCIAL_LINKS } from "../../utils/siteContent";
-import { normalizeSocialRows, validateSocials, type FieldErrors } from "../../utils/siteValidation";
+import {
+  LIMITS,
+  MIN_LIMITS,
+  normalizeSocialRows,
+  validateSocials,
+  type FieldErrors,
+} from "../../utils/siteValidation";
 import { AdminDialog } from "../components/AdminDialog";
 import { EditorHeader } from "../components/EditorHeader";
 import { TextField } from "../components/Fields";
@@ -254,6 +260,8 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
                       id={`social-${row.uid}-label`}
                       label="Label"
                       required
+                      minLength={MIN_LIMITS.socialLabel}
+                      maxLength={LIMITS.socialLabel}
                       value={row.label}
                       error={labelError}
                       disabled={busy}
@@ -266,6 +274,8 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
                       type="url"
                       inputMode="url"
                       required
+                      minLength={MIN_LIMITS.url}
+                      maxLength={LIMITS.url}
                       value={row.href}
                       error={hrefError}
                       disabled={busy}
@@ -326,6 +336,8 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
                 id="new-social-label"
                 label="Label"
                 required
+                minLength={MIN_LIMITS.socialLabel}
+                maxLength={LIMITS.socialLabel}
                 value={draft.label}
                 error={draftErrors.label}
                 placeholder="GitHub"
@@ -337,6 +349,8 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
                 type="url"
                 inputMode="url"
                 required
+                minLength={MIN_LIMITS.url}
+                maxLength={LIMITS.url}
                 value={draft.href}
                 error={draftErrors.href}
                 placeholder="https://github.com/username"

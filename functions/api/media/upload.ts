@@ -1,5 +1,6 @@
 import { presignB2Object, type B2Env } from "../../../functions-lib/b2";
 import { AuthError, requireFirebaseAdmin } from "../../../functions-lib/auth";
+import { RequestBodyTooLargeError, readBoundedRequestBody } from "../../../functions-lib/http";
 import {
   MAX_IMAGE_BYTES,
   MAX_RESUME_BYTES,
@@ -7,6 +8,7 @@ import {
   validateMediaHeader,
   type MediaUploadCategory,
 } from "../../../functions-lib/mediaPolicy";
+import { clientRateLimitKey, enforceRateLimit, RateLimitExceeded } from "../../../functions-lib/rateLimit";
 
 const uploadCategories = new Set<MediaUploadCategory>(["hero", "profile", "passport", "resume"]);
 
@@ -30,27 +32,30 @@ function isStorageCapError(body: string): boolean {
   return code === "cap_exceeded" || /(?:storage|usage) cap (?:has been )?exceeded|storage is full/.test(normalized);
 }
 
-export const onRequestPost: PagesFunction<B2Env> = async ({ request, env }) => {
+export async function handleMediaUpload(request: Request, env: B2Env): Promise<Response> {
   try {
-    await requireFirebaseAdmin(request, env);
+    await enforceRateLimit(env.API_RATE_LIMITER, clientRateLimitKey(request, "api"));
+    const uid = await requireFirebaseAdmin(request, env);
+    await enforceRateLimit(env.UPLOAD_USER_RATE_LIMITER, `upload:${uid}`);
+
     const categoryValue = request.headers.get("X-Media-Category") ?? "";
     if (!uploadCategories.has(categoryValue as MediaUploadCategory)) {
       return json({ error: "Invalid upload category." }, 400);
     }
     const category = categoryValue as MediaUploadCategory;
 
-    const declaredSize = Number(request.headers.get("Content-Length"));
+    const contentLength = request.headers.get("Content-Length");
+    const declaredSize = contentLength === null ? Number.NaN : Number(contentLength);
     const maxBytes = category === "resume" ? MAX_RESUME_BYTES : MAX_IMAGE_BYTES;
     if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
       return json({
         error: category === "resume"
-          ? "Choose a PDF file up to 20 MiB."
-          : "Choose a JPEG, PNG, WebP, or AVIF image up to 10 MiB.",
+          ? "Choose a PDF file up to 10 MiB."
+          : "Choose a JPEG, PNG, WebP, or AVIF image up to 5 MiB.",
       }, 413);
     }
 
-    const buffer = await request.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
+    const bytes = await readBoundedRequestBody(request, maxBytes);
     const contentType = validateMediaHeader(bytes.subarray(0, 64), bytes.byteLength, category);
 
     const extension = extensions[contentType];
@@ -66,7 +71,8 @@ export const onRequestPost: PagesFunction<B2Env> = async ({ request, env }) => {
     const uploaded = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Type": contentType },
-      body: buffer,
+      body: bytes.slice().buffer,
+      signal: AbortSignal.timeout(60_000),
     });
     if (!uploaded.ok) {
       const providerError = await uploaded.text();
@@ -77,8 +83,17 @@ export const onRequestPost: PagesFunction<B2Env> = async ({ request, env }) => {
     }
     return json({ key, contentType });
   } catch (error) {
+    if (error instanceof RateLimitExceeded) {
+      return new Response(JSON.stringify({ code: "rate-limited", error: "Too many upload requests. Wait a minute and try again." }), {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", "Retry-After": String(error.retryAfterSeconds) },
+      });
+    }
+    if (error instanceof RequestBodyTooLargeError) {
+      return json({ error: "The upload is larger than the allowed file size." }, 413);
+    }
     if (error instanceof AuthError) return json({ error: error.message }, error.status);
     if (error instanceof MediaPolicyError) return json({ error: error.message }, 400);
     return json({ error: "The upload service is not configured or could not complete the upload." }, 503);
   }
-};
+}

@@ -13,21 +13,22 @@ private Firebase content manager.
 - Responsive from 320px upward; accessible landmarks, focus states, reduced motion.
 - Media helper for Backblaze B2 public bucket URLs (`VITE_MEDIA_BASE_URL`).
 - No backend, CMS, auth, database, or runtime data fetching.
-- Placeholder content lives in `src/content/site.ts` and is replaced before launch.
+- The initial prototype used sample content; that bundle was removed during the
+  December 2026 security cleanup.
 
 ## Scope (CMS — PS-002)
 
-- Firebase Auth (email/password) + Firestore + Firebase Storage; no custom server.
+- Firebase Auth (email/password) + Firestore; media signing runs in the existing Cloudflare Worker.
 - Admin area at `/admin` (lazy-loaded so the public bundle does not include admin code).
 - Protected editing for Bio/contact basics, profile and passport-size photos, CV,
   work photos, social links, and experience entries (add/edit/delete/reorder).
-- Content stored in one Firestore document, `site/public`; public site fetches it at runtime,
-  with loading/error states and the bundled starter content as fallback until the first save.
+- Content stored in one Firestore document, `site/public`; the public site fetches it at
+  runtime and shows an unpublished state until the first real save.
 - Admin membership via `admins/{uid}` documents created manually (never client-writable);
   Firestore Security Rules enforce public read and admin-only writes.
 - Emulator-first local setup (`VITE_USE_FIREBASE_EMULATORS=true` in `.env.development`),
-  a local seed script, and rules + unit tests.
-- Existing B2 object keys remain supported; new admin uploads use Firebase Storage.
+  manually created local Auth/admin membership, and rules + unit tests.
+- Existing B2 object keys remain supported; new admin uploads use signed Backblaze B2 requests.
 
 ## Branch & PR Tracking
 
@@ -140,13 +141,13 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 - Add route-aware, directional CSS page turns for adjacent chapters and a restrained
   transition for larger jumps. Preserve direct URL and browser back/forward behavior,
   keyboard/touch use, and reduced-motion preferences.
-- Do not treat bundled starter placeholder portraits or placeholder CV as real resources.
+- Do not bundle sample portfolio records or media as public content.
 
 ### Audit and architecture decisions
 
 - Existing path-level routes: public `/` and lazy-loaded `/admin`; current public sections
   are anchors, not routes. No router dependency is installed.
-- Public content comes from `site/public` with starter fallback; preserve bio/contact,
+- Public content comes from `site/public` with an explicit empty state; preserve bio/contact,
   social links, profile/passport photo, resume, work images, experience, loading/error
   states, theme toggle, and admin editing.
 - Add lightweight path routing with native History API (`/`, `/records`, `/gallery`,
@@ -155,8 +156,8 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
   Chapter content stays in normal document flow and scrolls naturally.
 - Animate a temporary page leaf with CSS 3D transforms for one/two chapter jumps; use a
   brief non-page-flip transition for larger jumps. No animation package is needed.
-- Available local files are only placeholder portrait SVGs and `resume-placeholder.pdf`;
-  gallery is empty until real CMS uploads are configured. Profile and passport media are
+- No sample media is bundled; the gallery is empty until real CMS uploads are configured.
+  Profile and passport media are
   already distinct in the content model. Bulk ZIP requires a small client ZIP utility and
   can only include remote media when CORS permits fetching it.
 
@@ -166,7 +167,7 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 | --- | --- | --- | --- |
 | PS-003.1 | Route and book-shell implementation | Direct chapter URLs, back/forward, active TOC, mobile drawer, Not Written fallback, accessible reduced-motion page transitions | Done; browser checked direct routes, alias, history, and mobile drawer |
 | PS-003.2 | Chapter redesign | Opening, records, gallery, and experience each have distinct book chapter composition and retain existing content/actions | Done; opening/records/gallery/experience chapters render with existing CMS data |
-| PS-003.3 | Resource gallery | Real uploaded work images and PP photos are separate albums; documents are listed; previews and individual downloads work; bulk image ZIP reports failures clearly | Implemented; actual downloads cannot be exercised without real media, which the repo does not contain; placeholders are filtered out; CORS behavior is reported |
+| PS-003.3 | Resource gallery | Real uploaded work images and PP photos are separate albums; documents are listed; previews and individual downloads work; bulk image ZIP reports failures clearly | Implemented; actual downloads cannot be exercised without real media, which the repo does not contain; CORS behavior is reported |
 | PS-003.4 | Integration and QA | Typecheck, lint, unit/rules tests, build, direct routes, nav directions, reduced-motion, and mobile layout verified | Pass: typecheck, lint, 55 unit tests, 14 rules tests, build; browser verified routes/history/mobile drawer; transition direction/distance checked in code; CORS media downloads remain source-dependent |
 | PS-003.5 | Independent review and delivery | Read-only review findings addressed; plan and git integration status recorded | Review approved after lightbox focus fix; ready for commit/push |
 
@@ -177,8 +178,8 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 - Book design audit agent: responsive book-shell and animation design (complete, read-only).
 - Gallery audit agent: actual assets and download constraints (complete, read-only).
 - Book design audit agent: built the standalone responsive `BookContents` component.
-- Gallery workstream: built `GalleryChapter`, album filters, image previews, downloads, ZIP
-  actions, and placeholder filtering.
+- Gallery workstream: built `GalleryChapter`, album filters, image previews, downloads, and ZIP
+  actions.
 - Orchestrator: routed chapters, integrated page turns/fallback, adapted opening and footer,
   and maintained `PLAN.md`.
 
@@ -195,7 +196,7 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 
 - Use Backblaze B2 for profile, passport-size, CV, and work-photo files. Keep the B2
   bucket private and do not configure Firebase Storage.
-- Use Cloudflare Pages Functions (Workers runtime) for server-side URL signing. The
+- Use the existing Cloudflare Worker with Static Assets for server-side URL signing. The
   browser must never receive the B2 application key.
 - Authenticate upload-sign requests with Firebase ID tokens and the existing
   `admins/{uid}.role == "admin"` Firestore membership record.
@@ -203,20 +204,20 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
   signed GET URLs only when the requested key appears in that public Firestore doc.
   This preserves the current public portfolio behavior; sensitive personal media
   needs a separate private content model before it is saved there.
-- Keep local Worker values in ignored `.env.local`; put `B2_APPLICATION_KEY` in an
-  encrypted Cloudflare Pages secret for deployment. `VITE_MEDIA_BASE_URL` stays empty
+- Keep local Worker values in ignored `.env.local`; put B2 application key ID/value in
+  encrypted Cloudflare Worker secrets for deployment. `VITE_MEDIA_BASE_URL` stays empty
   for the private bucket.
 
 ### Implementation status
 
 | ID | Workstream | Acceptance | Status |
 | --- | --- | --- | --- |
-| PS-004.1 | Signed URL backend | Pages Function validates Firebase ID token/admin membership and issues short-lived B2 PUT/GET URLs | Implemented; real B2 request needs bucket credentials and CORS configuration |
+| PS-004.1 | Signed URL backend | Worker validates Firebase ID token/admin membership and issues short-lived B2 PUT/GET URLs | Implemented; real B2 request needs bucket credentials and CORS configuration |
 | PS-004.2 | CMS integration | Admin upload writes B2 object keys; public records, portraits, gallery, and downloads resolve through the same-origin signer | Implemented in code; live upload/download awaits B2 setup |
-| PS-004.3 | Cloudflare configuration | Pages Functions route is built/deployed; local Pages dev uses Wrangler; B2 key is an encrypted Cloudflare secret | Code/config templates added; user needs Pages project, B2 bucket name/region, and secret configuration |
-| PS-004.4 | Verification | Root and Pages Function type checks, lint, build, and live B2 upload/download | Root and Pages Function typecheck, lint, production build, and Wrangler Pages Function compilation pass; live B2 validation is blocked until bucket credentials and CORS are configured |
+| PS-004.3 | Cloudflare configuration | Existing Worker handles API routes and serves the Vite app; local Worker dev uses Wrangler; B2 key is an encrypted Cloudflare secret | Worker entrypoint and config added; deployment still needs Worker bindings/secrets and a successful live check |
+| PS-004.4 | Verification | Root and Worker type checks, lint, build, and live B2 upload/download | Root and Worker typecheck, lint, unit tests, production build, and Wrangler dry-run pass; live B2 validation needs bucket credentials and CORS |
 
 | Date | Task | Event | Details |
 | --- | --- | --- | --- |
-| 2026-12-25 | PS-004 | Storage direction updated | User chose private B2 media and Cloudflare Workers/Pages; Firebase Storage is not required for the chosen direction |
-| 2026-12-25 | PS-004 | Signed media integration | Added Pages Functions for Firebase-admin-authorized upload URLs and Firestore-referenced download URLs; added Worker-safe SigV4 signing, env template, and local Pages dev command |
+| 2026-12-25 | PS-004 | Storage direction updated | User chose private B2 media and Cloudflare Workers; Firebase Storage is not required for the chosen direction |
+| 2026-12-25 | PS-004 | Signed media integration | Added Worker handlers for Firebase-admin-authorized B2 upload and Firestore-referenced download URLs, Worker-safe SigV4 signing, env template, and local Worker dev command |

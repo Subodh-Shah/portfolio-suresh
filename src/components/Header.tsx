@@ -4,8 +4,8 @@ import { useActiveSection } from "../hooks/useActiveSection";
 import { ThemeToggle } from "./ThemeToggle";
 
 const SECTION_LINKS = [
-  { id: "bio", label: "Profile" },
-  { id: "records", label: "Documents" },
+  { id: "profile", label: "Profile" },
+  { id: "documents", label: "Documents" },
   { id: "photos", label: "Photos" },
   { id: "experience", label: "Experience" },
 ] as const;
@@ -18,7 +18,7 @@ interface HeaderProps {
 
 export function Header({ name, showRecords, showPhotos }: HeaderProps) {
   const sectionLinks = SECTION_LINKS.filter((link) => {
-    if (link.id === "records") return showRecords;
+    if (link.id === "documents") return showRecords;
     if (link.id === "photos") return showPhotos;
     return true;
   });
@@ -29,14 +29,14 @@ export function Header({ name, showRecords, showPhotos }: HeaderProps) {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-3">
         <a
-          href="#bio"
+          href="#profile"
           className="min-w-0 truncate rounded-md font-serif text-lg font-bold tracking-tight text-foreground transition-opacity duration-200 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {firstName}
         </a>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-          <nav aria-label="Sections">
+          <nav aria-label="Portfolio sections">
             <ul role="list" className="flex items-center gap-0.5 sm:gap-1">
               {sectionLinks.map((link) => {
                 const active = activeId === link.id;

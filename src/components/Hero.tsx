@@ -23,12 +23,8 @@ export function Hero({ site }: HeroProps) {
     <section
       id="bio"
       aria-labelledby="hero-heading"
-      className="book-opening relative mx-auto max-w-6xl px-6 pt-10 pb-16 sm:px-10 sm:pt-16 sm:pb-24 lg:px-14"
+      className="book-opening relative mx-auto max-w-6xl px-6 pt-5 pb-16 sm:px-10 sm:pt-8 sm:pb-24 lg:px-14"
     >
-      <div className="mb-12 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground sm:mb-16">
-        <span className="h-px w-10 bg-border" aria-hidden="true" />
-        Portfolio
-      </div>
       <div
         className={
           hasImages
@@ -48,11 +44,12 @@ export function Hero({ site }: HeroProps) {
               {roleLine}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-1">
             {email !== "" && (
               <a
                 href={`mailto:${email}`}
-                className="inline-flex min-h-11 items-center rounded-full border border-accent/25 bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                aria-label={`Email ${displayName}`}
+                className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Send email
               </a>
@@ -63,7 +60,9 @@ export function Hero({ site }: HeroProps) {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card/60 px-3 text-sm text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`${social.label} (opens in a new tab)`}
+                title={social.label}
+                className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <SocialIcon label={social.label} href={social.href} className="size-4 text-accent" />
                 {social.label}

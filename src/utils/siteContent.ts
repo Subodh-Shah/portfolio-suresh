@@ -110,7 +110,7 @@ function normalizeExperience(value: unknown): ExperienceEntry[] {
 }
 
 /**
- * Converts any raw value (Firestore document data, starter JSON, form output)
+ * Converts any raw value (Firestore document data, form output)
  * into a clean SiteContent. Returns null when the value is not an object.
  *
  * Malformed items are tolerated and dropped rather than rendered broken:

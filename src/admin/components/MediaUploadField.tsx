@@ -65,7 +65,7 @@ export function MediaUploadField({
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Upload failed. Please try again.";
       setUploadError(message);
-      if (isAppError(cause) && cause.code === "quota") {
+      if (isAppError(cause) && (cause.code === "quota" || cause.code === "unavailable")) {
         toast.show("error", message);
       }
     } finally {

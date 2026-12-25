@@ -35,7 +35,6 @@ interface FirebaseEnv {
   apiKey: string;
   authDomain: string;
   projectId: string;
-  storageBucket: string;
   messagingSenderId: string;
   appId: string;
   useEmulators: boolean;
@@ -55,7 +54,6 @@ function readEnv(): ConfigState {
         apiKey: "demo-api-key",
         authDomain: `${EMULATOR_PROJECT_ID}.firebaseapp.com`,
         projectId: EMULATOR_PROJECT_ID,
-        storageBucket: `${EMULATOR_PROJECT_ID}.appspot.com`,
         messagingSenderId: "0",
         appId: "1:0:web:demo",
         useEmulators: true,
@@ -67,14 +65,13 @@ function readEnv(): ConfigState {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? "",
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? "",
     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? "",
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? "",
     messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "",
     appId: import.meta.env.VITE_FIREBASE_APP_ID ?? "",
     useEmulators: false,
   };
 
   const missing = (
-    ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"] as const
+    ["apiKey", "authDomain", "projectId", "messagingSenderId", "appId"] as const
   ).filter((key) => env[key] === "");
 
   if (missing.length > 0) {
@@ -133,7 +130,6 @@ export function getFirebaseRuntime(): FirebaseRuntime {
           apiKey: env.apiKey,
           authDomain: env.authDomain,
           projectId: env.projectId,
-          storageBucket: env.storageBucket,
           messagingSenderId: env.messagingSenderId,
           appId: env.appId,
         });

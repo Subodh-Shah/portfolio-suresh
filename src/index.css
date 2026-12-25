@@ -294,6 +294,16 @@
   }
 }
 
+@media (max-width: 47.999rem), (pointer: coarse) {
+  .footer-link-list {
+    display: flex;
+  }
+
+  .footer-social-item {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

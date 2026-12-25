@@ -5,12 +5,12 @@ public site reads its content from Firestore and presents the opening, records,
 gallery, and experience as chapters. An authorized family member can manage the
 bio, work photos, social links, experience, profile portrait, passport-size
 photo, and CV at `/admin`. Files upload to a private Backblaze B2 bucket through
-Cloudflare Pages Functions; Firebase Storage is not used.
+the existing Cloudflare Worker; Firebase Storage is not used.
 
 ## Stack
 
 - React 19, TypeScript, Vite 8, and Tailwind CSS 4
-- Firebase Authentication (email/password), Cloud Firestore, Backblaze B2, and Cloudflare Pages Functions
+- Firebase Authentication (email/password), Cloud Firestore, Backblaze B2, and Cloudflare Workers Static Assets
 - Inter Variable and Source Serif 4 Variable, self-hosted via Fontsource
 - Vitest for unit tests and Firestore rules tests
 
@@ -36,10 +36,9 @@ The Gallery provides individual Save to Phone / Download controls and ZIP
 downloads for work photos, profile pictures, or all images. ZIP downloads fetch
 the original bytes, so the media host must allow cross-origin requests (CORS).
 If a host blocks that fetch, the page reports which files could not be included
-and offers an **Open original** link for the browser’s native save flow. Starter
-placeholder artwork and the placeholder CV are intentionally omitted from the
-Gallery. The repository currently contains no real user media; its albums stay
-empty until real items are uploaded in `/admin`.
+and offers an **Open original** link for the browser’s native save flow. No
+sample portfolio or media is bundled; albums stay empty until real items are
+added in `/admin`.
 
 ## Local development
 
@@ -49,32 +48,30 @@ Requires Node 26 (see `.nvmrc`). Install dependencies:
 npm install
 ```
 
-Development defaults to the local Firebase emulators using the demo project ID
-`demo-portfolio-suresh`. The committed `.env.development` enables emulator mode;
-it does not contain production credentials.
+The Vite-only server is for frontend work and does not provide media uploads.
+For uploads, use the Worker dev server instructions below. `.env.local` supplies
+the local Worker with Firebase and Backblaze settings.
 
 ```bash
-npm run emulators       # Auth :9099, Firestore :8080, Storage :9199, UI :4000
-npm run seed:emulator   # in another terminal; creates a local admin and starter content
-npm run dev             # http://localhost:5173
+npm run emulators       # Auth :9099, Firestore :8080, UI :4000
+npm run dev             # http://localhost:5173 (frontend only; no uploads)
 ```
 
-The seed script creates `admin@example.com` with password `portfolio123` by
-default, adds its `admins/{uid}` membership, and resets `site/public` to the
-starter content. These credentials are for the local emulator only. To override
-them, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` when running the seed
-command. The script writes through the emulator owner bypass, so rerunning it
-replaces edits to the seeded public document.
-
-Use the Emulator UI at `http://127.0.0.1:4000` to inspect local Auth and
-Firestore data. Emulator data is separate from production data.
+Use the Emulator UI at `http://127.0.0.1:4000` to create an email/password
+account in Auth. Copy its UID, then add a Firestore document at `admins/{uid}`
+with `role: "admin"`. Sign in at `/admin` and publish the real portfolio details
+there. Emulator data is separate from production data; this project does not
+ship default sign-in credentials or seed content.
 
 ## Firebase project setup
 
 For a deployed site, create a Firebase project and register a Web app. Enable
 Email/Password sign-in in Authentication and create the Firestore database.
 This project stores media in a private Backblaze B2 bucket, so Firebase Storage
-is not part of the upload flow. Deploy the Firestore rules before using the CMS.
+is not part of the upload flow; Firebase Storage rules deny all access. Deploy
+the Firestore rules before using the CMS. In Firebase Authentication settings,
+enable email enumeration protection so sign-in attempts cannot probe whether an
+email address has an account.
 
 Copy `.env.example` to `.env.local` and fill in the public Web app settings from
 Firebase Console → Project settings → Your apps:
@@ -84,7 +81,6 @@ VITE_USE_FIREBASE_EMULATORS=false
 VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
 VITE_MEDIA_SIGNED_ENDPOINT=/api/media/download
@@ -117,7 +113,7 @@ credentials.
 
 ## Media and uploads
 
-The admin sends uploads through a Cloudflare Pages Function after Firebase
+The admin sends uploads through a Cloudflare Worker after Firebase
 admin authentication. The function checks the file's actual header signature
 and size, then signs and sends the file to the private Backblaze B2 bucket. Each
 JPEG, PNG, WebP, or AVIF image is limited to 5 MiB; each PDF is limited to 10
@@ -139,24 +135,44 @@ listed there—including the passport-size photo and CV—is available to site
 visitors. Keep sensitive files out of the public document until the site has a
 separate private-record access model.
 
-For local Pages Functions development, add the bucket name, region, endpoint,
-and B2 application key ID/value to the ignored `.env.local`, then run:
+For local Worker development, add the bucket name, region, endpoint, and B2
+application key ID/value to the ignored `.env.local` (`B2_S3_ENDPOINT` may be
+left blank; otherwise it must start with `https://`), then run:
 
 ```bash
-npm run build
-npm run pages:dev
+npm run worker:dev
 ```
 
-The default Backblaze S3 endpoint is `https://s3.<region>.backblazeb2.com`.
-`B2_S3_ENDPOINT` can be left empty to derive it from `B2_REGION`. For Cloudflare
-Pages, set the same variables under **Settings → Variables and Secrets**; save
-`B2_APPLICATION_KEY` as an encrypted Secret. Never use a `VITE_` name for B2
-credentials. Keep `VITE_MEDIA_BASE_URL` empty for a private bucket.
+This builds the site and starts the Worker. Open `http://localhost:8787/admin`;
+uploads sent from the Vite-only `http://localhost:5173` server return 404 because
+that server has no `/api/media/upload` handler.
 
-Configure the private B2 bucket's CORS policy to allow `GET` from the
-production Pages origin and local Pages dev origin. The Gallery's browser-based
-ZIP downloads need CORS on `GET`; uploads go through Pages Functions. Set the
-actual Cloudflare domains after creating the Pages project.
+The default Backblaze S3 endpoint is `https://s3.<region>.backblazeb2.com`.
+
+## Request protection and Worker configuration
+
+`wrangler.toml` configures Cloudflare Worker rate-limit bindings for the media
+API: 180 requests per minute per client IP and route, and 20 uploads per minute
+per verified admin UID. Cloudflare counters are approximate and scoped by edge
+location, so they slow abuse but are not an exact global quota. The Worker also
+sets security headers and applies a restrictive script policy.
+
+The existing Worker keeps its custom domains and routes managed in the
+Cloudflare dashboard (`workers_dev = false`, with no routes in `wrangler.toml`).
+`keep_vars = true` preserves dashboard variables. Store `B2_APPLICATION_KEY`
+and `B2_APPLICATION_KEY_ID` as Worker secrets; keep all other required values
+under the Worker’s **Settings → Variables and Secrets**. Never put B2 keys in a
+`VITE_` variable or the Wrangler file. `B2_S3_ENDPOINT` can be left empty to
+derive it from `B2_REGION`. Keep `VITE_MEDIA_BASE_URL` empty for a private
+bucket.
+
+The private B2 bucket needs CORS for browser `fetch` downloads: CV preview and
+Gallery ZIP creation follow the short-lived signed URL to B2. Allow the
+S3-compatible API's `GET` (and `HEAD` for PDF readers) from the exact production
+origin; add `http://localhost:8788` only when testing those fetch flows locally.
+Ordinary image display and link-based file downloads do not require CORS.
+Uploads go from the Worker to B2 server-side, so B2 CORS is not part of
+the upload path and cannot fix a `405` from `/api/media/upload`.
 
 ## Commands
 
@@ -167,7 +183,8 @@ npm run test:unit
 npm run test:rules
 npm run build
 npm run preview
-npm run pages:dev
+npm run worker:dev
+npm run worker:deploy
 ```
 
 `test:rules` starts the Firestore and Storage emulators for its test run. The
@@ -198,8 +215,13 @@ its nested routes. For Firebase Hosting, add a rewrite before deployment:
 }
 ```
 
-For Netlify, add `public/_redirects` containing `/* /index.html 200`; for
-Cloudflare Pages, configure an SPA fallback to `/index.html`.
+For Netlify, add `public/_redirects` containing `/* /index.html 200`. For the
+existing Cloudflare Worker, deploy from the repository root with
+`npm run worker:deploy`. The Worker routes `/api/media/*` through its handlers
+and serves the Vite `dist/` directory as a single-page app. If
+`POST /api/media/upload` returns `405`, the deployed Worker version is not
+handling that route; after a correct deployment, an unauthenticated request
+should be rejected with `401`.
 
 ## Project structure
 
@@ -207,10 +229,10 @@ Cloudflare Pages, configure an SPA fallback to `/index.html`.
 src/
   admin/       Admin login, workspace, and content editors
   components/  Book navigation, chapters, gallery, and status states
-  functions/   Cloudflare Pages media signing endpoints
+  functions/   Shared media request handlers used by the Worker
   functions-lib/ Worker-safe Firebase authorization and B2 signing helpers
   config/      Firebase app and Auth setup
-  content/     Starter public content
+  content/     Empty editor shape for a new installation
   hooks/       Async state, mutations, and auth
   services/    Firestore access and content cache
   utils/       Content normalization, validation, media URLs, and errors

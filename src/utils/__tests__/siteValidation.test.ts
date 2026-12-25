@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   LIMITS,
+  MIN_LIMITS,
   MAX_LOGIN_PASSWORD_LENGTH,
   MIN_LOGIN_PASSWORD_LENGTH,
   MAX_SOCIAL_LINKS,
@@ -27,7 +28,7 @@ const VALID_BIO = {
   name: "Suresh",
   role: "Engineer",
   location: "Nepal",
-  intro: "Hello",
+  intro: "An experienced engineer who builds useful software.",
   email: "",
   profilePhotoKey: "",
   passportPhotoKey: "",
@@ -80,7 +81,7 @@ describe("string helpers", () => {
 
   it("isMediaReference accepts safe references and rejects URI schemes", () => {
     expect(isMediaReference("images/portrait.webp")).toBe(true);
-    expect(isMediaReference("/placeholders/portrait-1.svg")).toBe(true);
+    expect(isMediaReference("/media/portrait.webp")).toBe(true);
     expect(isMediaReference("https://cdn.example.com/a.png")).toBe(true);
     expect(isMediaReference("//cdn.example.com/a.png")).toBe(true);
     expect(isMediaReference("data:image/webp;base64,AAAA")).toBe(true);
@@ -116,6 +117,12 @@ describe("validateLoginForm", () => {
       email: "Email must be a valid email address.",
       password: "Password is required.",
     });
+  });
+
+  it("enforces the email minimum before checking its format", () => {
+    expect(validateLoginForm("a@b.c", "123456").email).toBe(
+      `Email must be at least ${MIN_LIMITS.email} characters.`,
+    );
   });
 
   it("rejects passwords shorter than Firebase's minimum", () => {
@@ -158,6 +165,21 @@ describe("validateBioForm", () => {
     expect(
       validateBioForm({ ...VALID_BIO, footerNote: "x".repeat(161) }).footerNote,
     ).toBe("Footer note must be 160 characters or fewer.");
+  });
+
+  it("rejects too-short required and optional profile values", () => {
+    expect(validateBioForm({ ...VALID_BIO, name: "A" }).name).toBe(
+      `Name must be at least ${MIN_LIMITS.name} characters.`,
+    );
+    expect(validateBioForm({ ...VALID_BIO, intro: "Too brief" }).intro).toBe(
+      `Intro must be at least ${MIN_LIMITS.intro} characters.`,
+    );
+    expect(validateBioForm({ ...VALID_BIO, footerNote: "Hi" }).footerNote).toBe(
+      `Footer note must be at least ${MIN_LIMITS.footerNote} characters.`,
+    );
+    expect(validateBioForm({ ...VALID_BIO, email: "a@b.c" }).email).toBe(
+      `Email must be at least ${MIN_LIMITS.email} characters.`,
+    );
   });
 
   it("validates the email format", () => {
@@ -217,8 +239,8 @@ describe("validateSocials", () => {
 describe("validateImages", () => {
   it("requires keys and alt text and skips blank rows", () => {
     const errors = validateImages([
-      { key: "images/a.webp", alt: "A" },
-      { key: "", alt: "B" },
+      { key: "images/a.webp", alt: "A work photo" },
+      { key: "", alt: "Photo" },
       { key: "images/c.webp", alt: "" },
     ]);
     expect(errors).toEqual({
@@ -228,7 +250,7 @@ describe("validateImages", () => {
   });
 
   it("rejects unsafe image keys", () => {
-    const errors = validateImages([{ key: "javascript:alert(1)", alt: "A" }]);
+    const errors = validateImages([{ key: "javascript:alert(1)", alt: "A work photo" }]);
     expect(errors["image-0-key"]).toBe(
       "Image key must be a B2 object key, a root-relative path, or an https URL.",
     );
@@ -258,6 +280,28 @@ describe("validateExperienceForm", () => {
     });
     expect(errors.organizationUrl).toBe(
       "Enter a full URL starting with http:// or https://.",
+    );
+  });
+
+  it("enforces sensible minimum lengths for experience fields", () => {
+    const errors = validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      role: "A",
+      organizationUrl: "http://x",
+      summary: "Too short",
+      highlights: "Brief",
+    });
+    expect(errors.role).toBe(
+      `Role must be at least ${MIN_LIMITS.experienceRole} characters.`,
+    );
+    expect(errors.organizationUrl).toBe(
+      `Organization URL must be at least ${MIN_LIMITS.url} characters.`,
+    );
+    expect(errors.summary).toBe(
+      `Summary must be at least ${MIN_LIMITS.summary} characters.`,
+    );
+    expect(errors.highlights).toBe(
+      `Each highlight must be at least ${MIN_LIMITS.highlight} characters.`,
     );
   });
 
@@ -361,17 +405,17 @@ describe("validateSiteContent", () => {
       name: "Suresh",
       role: "Engineer",
       location: "Nepal",
-      intro: "Hello",
+      intro: "An experienced engineer who builds useful software.",
       email: "hi@example.com",
       socials: [{ label: "GitHub", href: "https://github.com/x" }],
-      images: [{ key: "images/a.webp", alt: "A" }],
+      images: [{ key: "images/a.webp", alt: "A work photo" }],
       experience: [
         {
           id: "e1",
-          role: "A",
-          organization: "O",
-          start: "1",
-          end: "2",
+          role: "Engineer",
+          organization: "Org",
+          start: "2020",
+          end: "2024",
           tags: ["ts"],
         },
       ],

@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  FileText,
   Image as ImageIcon,
   Share2,
   X,
@@ -14,28 +13,28 @@ import type { SiteContent } from "../types/site";
 import { mediaDownloadUrl, mediaUrl } from "../utils/media";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
 
-type AlbumId = "all" | "photos" | "profile" | "passport" | "documents";
+export type PhotoGallerySite = Pick<SiteContent, "images" | "profilePhotoKey" | "passportPhotoKey">;
+
+type AlbumId = "all" | "photos" | "profile" | "passport";
 
 interface GalleryItem {
   id: string;
   title: string;
   url: string;
   downloadUrl: string;
-  kind: "image" | "document";
-  album: "photos" | "profile" | "passport" | "documents";
+  album: "photos" | "profile" | "passport";
   filename: string;
 }
 
 interface GalleryChapterProps {
-  site: SiteContent;
+  site: PhotoGallerySite;
 }
 
 const albumNames: Record<AlbumId, string> = {
-  all: "All files",
+  all: "All photos",
   photos: "Work photos",
   profile: "Portfolio portrait",
   passport: "Passport-size photo",
-  documents: "Documents",
 };
 
 const albumDownloadLabels = {
@@ -93,7 +92,7 @@ async function downloadOne(item: GalleryItem): Promise<"shared" | "downloaded" |
   }
 
   const file = new File([blob], item.filename, {
-    type: blob.type || (item.kind === "document" ? "application/pdf" : "application/octet-stream"),
+    type: blob.type || "application/octet-stream",
   });
   if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
     try {
@@ -137,7 +136,6 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         title: image.alt.trim() || `Work photo ${index + 1}`,
         url,
         downloadUrl: mediaDownloadUrl(image.key) ?? url,
-        kind: "image",
         album: "photos",
         filename: filenameFor(url, `work-photo-${index + 1}.jpg`),
       });
@@ -155,35 +153,20 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         title,
         url,
         downloadUrl: mediaDownloadUrl(key) ?? url,
-        kind: "image",
         album,
         filename: filenameFor(url, fallback),
       });
     });
-
-    const resumeUrl = mediaUrl(site.resumeKey);
-    if (site.resumeKey && resumeUrl && !isPlaceholder(site.resumeKey, resumeUrl)) {
-      result.push({
-        id: `resume-${resumeUrl}`,
-        title: "CV",
-        url: resumeUrl,
-        downloadUrl: mediaDownloadUrl(site.resumeKey) ?? resumeUrl,
-        kind: "document",
-        album: "documents",
-        filename: filenameFor(resumeUrl, "resume.pdf"),
-      });
-    }
     return result;
   }, [site]);
 
+  const availableAlbums = Object.keys(albumNames) as AlbumId[];
   const visibleItems = activeAlbum === "all" ? items : items.filter((item) => item.album === activeAlbum);
-  const downloadableAlbum = activeAlbum === "documents" ? null : activeAlbum;
-  const downloadableCount = downloadableAlbum === null
-    ? 0
-    : items.filter((item) => item.kind === "image" && (downloadableAlbum === "all" || item.album === downloadableAlbum)).length;
-  const images = visibleItems.filter((item) => item.kind === "image");
+  const downloadableAlbum = activeAlbum;
+  const downloadableCount = items.filter((item) => downloadableAlbum === "all" || item.album === downloadableAlbum).length;
+  const images = visibleItems;
   const selected = items.find((item) => item.id === selectedId);
-  const selectedImages = items.filter((item) => item.kind === "image");
+  const selectedImages = items;
   const selectedImageIndex = selected ? selectedImages.findIndex((item) => item.id === selected.id) : -1;
 
   useEffect(() => {
@@ -248,10 +231,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
   }
 
   async function downloadAlbum(album: "photos" | "profile" | "passport" | "all") {
-    const selectedItems = items.filter((item) => {
-      if (item.kind !== "image") return false;
-      return album === "all" || item.album === album;
-    });
+    const selectedItems = items.filter((item) => album === "all" || item.album === album);
     if (selectedItems.length === 0) {
       setNotice("There are no images in this collection yet.");
       return;
@@ -315,14 +295,16 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
             <h1 id="gallery-heading" className="font-serif text-[clamp(2.2rem,5vw,3.5rem)] font-semibold leading-none tracking-[-0.035em]">Photos</h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Work photos, both portrait formats, and the CV.</p>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Work photos, portfolio portrait, and passport-size photo.
+          </p>
           </div>
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div role="group" aria-label="Gallery collections" className="flex flex-wrap gap-2">
-          {(Object.keys(albumNames) as AlbumId[]).map((album) => {
+          {availableAlbums.map((album) => {
             const count = album === "all" ? items.length : items.filter((item) => item.album === album).length;
             return (
               <button key={album} type="button" aria-pressed={activeAlbum === album} onClick={() => setActiveAlbum(album)}
@@ -352,16 +334,22 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         <div className="mt-8 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
           <ImageIcon aria-hidden="true" className="mx-auto size-7 text-muted-foreground" />
           <h2 className="mt-3 font-serif text-xl font-semibold">No files here yet.</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Add photos or documents in the admin to show them here.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Add photos in the admin to show them here.
+          </p>
         </div>
       ) : (
         <div className="mt-8 space-y-10">
-          {visibleItems.some((item) => item.kind === "image") && (
-            <section aria-labelledby="gallery-images-heading">
+          <section aria-labelledby="gallery-images-heading">
               <div className="mb-4 flex items-center gap-3"><ImageIcon aria-hidden="true" className="size-4 text-muted-foreground" /><h2 id="gallery-images-heading" className="font-serif text-xl font-semibold">{activeAlbum === "profile" ? "Portfolio portrait" : activeAlbum === "passport" ? "Passport-size photo" : activeAlbum === "photos" ? "Work photos" : "Photos"}</h2><span className="text-sm text-muted-foreground">{images.length}</span></div>
-              <ul role="list" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              <ul
+                role="list"
+                tabIndex={0}
+                aria-label="Photo collection. Swipe horizontally on small screens to browse."
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background md:grid md:grid-cols-3 md:overflow-visible md:pb-0 lg:grid-cols-4"
+              >
                 {images.map((item) => (
-                  <li key={item.id} className="min-w-0">
+                  <li key={item.id} className="min-w-0 w-[min(80vw,18rem)] shrink-0 snap-start md:w-auto">
                     <article className="group overflow-hidden rounded-2xl border border-border bg-card">
                       <div className="relative">
                         <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
@@ -387,29 +375,11 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-          {visibleItems.some((item) => item.kind === "document") && (
-            <section aria-labelledby="gallery-documents-heading">
-              <div className="mb-4 flex items-center gap-3"><FileText aria-hidden="true" className="size-4 text-muted-foreground" /><h2 id="gallery-documents-heading" className="font-serif text-xl font-semibold">Documents</h2></div>
-              <ul role="list" className="grid gap-3 sm:grid-cols-2">
-                {visibleItems.filter((item) => item.kind === "document").map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted"><FileText aria-hidden="true" className="size-5" /></span>
-                    <div className="min-w-0 flex-1"><h3 className="font-medium">{item.title}</h3><p className="mt-1 truncate text-xs text-muted-foreground">{item.filename}</p></div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button type="button" onClick={() => void saveItem(item)} className="btn btn-secondary"><Download aria-hidden="true" className="size-4" />Download PDF</button>
-                      <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Open original</a>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          </section>
         </div>
       )}
 
-      {selected && selected.kind === "image" && (
+      {selected && (
         <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Image preview: ${selected.title}`} onClick={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }} className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-4 backdrop-blur-sm">
           <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col items-center">
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white"><p className="truncate text-sm font-medium">{selected.title}</p><button ref={closeButtonRef} type="button" onClick={() => setSelectedId(null)} aria-label="Close image preview" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><X aria-hidden="true" className="size-5" /></button></div>

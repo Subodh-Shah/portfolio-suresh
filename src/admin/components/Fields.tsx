@@ -74,6 +74,7 @@ interface TextFieldProps extends CommonFieldProps {
   type?: "text" | "email" | "url" | "password";
   autoComplete?: string;
   inputMode?: "text" | "email" | "url" | "numeric";
+  trailingAction?: ReactNode;
 }
 
 export function TextField({
@@ -92,7 +93,10 @@ export function TextField({
   type = "text",
   autoComplete,
   inputMode,
+  trailingAction,
 }: TextFieldProps) {
+  const hasTrailingAction = trailingAction !== undefined && trailingAction !== null;
+
   return (
     <FieldShell
       id={id}
@@ -103,23 +107,30 @@ export function TextField({
       className={className}
     >
       {(describedBy, hasError) => (
-        <input
-          id={id}
-          name={id}
-          type={type}
-          className="field-input"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          minLength={minLength}
-          maxLength={maxLength}
-          disabled={disabled}
-          autoComplete={autoComplete}
-          inputMode={inputMode}
-          required={required}
-          aria-invalid={hasError || undefined}
-          aria-describedby={describedBy}
-        />
+        <div className={hasTrailingAction ? "relative" : undefined}>
+          <input
+            id={id}
+            name={id}
+            type={type}
+            className={clsx("field-input", hasTrailingAction && "pr-14")}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={placeholder}
+            minLength={minLength}
+            maxLength={maxLength}
+            disabled={disabled}
+            autoComplete={autoComplete}
+            inputMode={inputMode}
+            required={required}
+            aria-invalid={hasError || undefined}
+            aria-describedby={describedBy}
+          />
+          {hasTrailingAction && (
+            <div className="absolute top-1/2 right-1 z-10 -translate-y-1/2">
+              {trailingAction}
+            </div>
+          )}
+        </div>
       )}
     </FieldShell>
   );
@@ -138,6 +149,7 @@ export function TextAreaField({
   hint,
   required,
   placeholder,
+  minLength,
   maxLength,
   disabled,
   className,
@@ -160,6 +172,7 @@ export function TextAreaField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
+          minLength={minLength}
           maxLength={maxLength}
           disabled={disabled}
           rows={rows}

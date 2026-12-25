@@ -32,7 +32,7 @@ export interface SiteContent {
   profilePhotoKey?: string;
   /** B2 object key, external URL, or local path for a passport-size photo. */
   passportPhotoKey?: string;
-  /** Backblaze B2 object key, external URL, or local placeholder path for the CV. */
+  /** Backblaze B2 object key, external URL, or local path for the CV. */
   resumeKey?: string;
   socials: SocialLink[];
   images: HeroImage[];

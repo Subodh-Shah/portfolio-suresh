@@ -6,6 +6,7 @@ import { saveSiteContent } from "../../services/siteService";
 import type { SavedSite, SiteContent } from "../../types/site";
 import { createId } from "../../utils/ids";
 import { mediaUrl } from "../../utils/media";
+import { LIMITS, MIN_LIMITS } from "../../utils/siteValidation";
 import { normalizeImageRows, validateImages, type FieldErrors } from "../../utils/siteValidation";
 import { AdminDialog } from "../components/AdminDialog";
 import { EditorHeader } from "../components/EditorHeader";
@@ -285,6 +286,8 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                           id={`image-${row.uid}-alt`}
                           label="Alt text"
                           required
+                          minLength={MIN_LIMITS.imageAlt}
+                          maxLength={LIMITS.imageAlt}
                           value={row.alt}
                           error={altError}
                           disabled={busy}
@@ -365,6 +368,8 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
               id="new-image-alt"
               label="Alt text"
               required
+              minLength={MIN_LIMITS.imageAlt}
+              maxLength={LIMITS.imageAlt}
               value={draft.alt}
               error={draftErrors.alt}
               disabled={busy}

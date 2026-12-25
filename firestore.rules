@@ -5,7 +5,7 @@ rules_version = '2';
 //   site/public   — one document holding all portfolio content.
 //                   World-readable; writable only by verified admins.
 //   admins/{uid}  — admin membership records, created out-of-band (Firebase
-//                   console or the local seed script). Clients can read only
+    //                   console or the local Emulator UI). Clients can read only
 //                   their own record (used for the /admin authorization
 //                   check) and can never create, modify, or delete them.
 //

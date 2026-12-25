@@ -1,27 +1,43 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { BookContents } from "./components/BookContents";
 import { ExperienceSection } from "./components/ExperienceSection";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
+import type { PhotoGallerySite } from "./components/GalleryChapter";
 import { NotWritten } from "./components/NotWritten";
 import { PublicStatus } from "./components/PublicStatus";
-import { RecordsSection } from "./components/RecordsSection";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { starterSite } from "./content/site";
 import { useAsync } from "./hooks/useAsync";
 import { useBookRoute } from "./hooks/useBookRoute";
 import type { SiteContent } from "./types/site";
+import { isPlaceholderMedia, mediaUrl } from "./utils/media";
 
-const CHAPTERS: Record<string, { title: string; folio: string }> = {
-  "/": { title: "Profile", folio: "01" },
-  "/records": { title: "Documents", folio: "02" },
-  "/gallery": { title: "Photos", folio: "03" },
-  "/experience": { title: "Experience", folio: "04" },
+const SECTION_TITLES: Record<string, string> = {
+  profile: "Profile",
+  documents: "Documents",
+  photos: "Photos",
+  experience: "Experience",
 };
+
+const PAGE_TITLES: Record<string, string> = {
+  "/documents": "Documents",
+  "/photos": "Photos",
+};
+
 const GalleryChapter = lazy(async () => {
   const module = await import("./components/GalleryChapter");
   return { default: module.GalleryChapter };
+});
+
+const RecordsSection = lazy(async () => {
+  const module = await import("./components/RecordsSection");
+  return { default: module.RecordsSection };
+});
+
+const HomeSections = lazy(async () => {
+  const module = await import("./components/HomeSections");
+  return { default: module.HomeSections };
 });
 
 async function loadPublicSiteContent() {
@@ -29,19 +45,29 @@ async function loadPublicSiteContent() {
   return getSiteContent();
 }
 
-function useDocumentMeta(site: SiteContent | null, path: string): void {
+function useDocumentMeta(site: SiteContent | null, path: string, activeId: string): void {
   useEffect(() => {
-    const chapter = CHAPTERS[path];
     const name = site?.name ?? "Portfolio";
-    const title = chapter ? `${chapter.title} — ${name}` : `Page not found — ${name}`;
-    document.title = title.trim();
+    const pageTitle = PAGE_TITLES[path];
+    const sectionTitle = SECTION_TITLES[activeId];
+    const isKnownPage = path === "/" || pageTitle !== undefined;
+    document.title = isKnownPage
+      ? `${pageTitle ?? sectionTitle ?? "Portfolio"} — ${name}`
+      : `Page not found — ${name}`;
+
     const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (meta !== null) {
-      meta.content = chapter && site !== null
-        ? `${site.name}: ${chapter.title}. ${site.intro}`
-        : `This page is not part of ${name}'s portfolio.`;
+      if (site === null || !isKnownPage) {
+        meta.content = `This page is not part of ${name}'s portfolio.`;
+      } else if (pageTitle === "Documents") {
+        meta.content = `${name}: browse and download the public CV and portrait records.`;
+      } else if (pageTitle === "Photos") {
+        meta.content = `${name}: browse and download portfolio, passport-size, and work photos.`;
+      } else {
+        meta.content = `${site.name}: ${sectionTitle ?? "Portfolio"}. ${site.intro}`;
+      }
     }
-  }, [path, site]);
+  }, [activeId, path, site]);
 }
 
 function ChapterMarker({ number, note }: { number: string; note: string }) {
@@ -54,30 +80,62 @@ function ChapterMarker({ number, note }: { number: string; note: string }) {
   );
 }
 
+function EmptyDocuments() {
+  return (
+    <section className="container-page pb-20 sm:pb-24" aria-labelledby="records-empty-heading">
+      <h1 id="records-empty-heading" className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold tracking-tight">
+        Documents
+      </h1>
+      <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+        No public downloads have been added yet.
+      </p>
+    </section>
+  );
+}
+
+function hasPublicDocuments(site: SiteContent): boolean {
+  return [site.resumeKey, site.profilePhotoKey, site.passportPhotoKey].some((key) => {
+    const url = mediaUrl(key);
+    return key !== undefined && url !== null && !isPlaceholderMedia(key, url);
+  });
+}
+
 export function PublicSite() {
   const query = useAsync(loadPublicSiteContent, []);
   const saved = query.status === "success" ? query.data : null;
-  const site = saved?.site ?? (query.status === "empty" ? starterSite : null);
-  const { path, navigate } = useBookRoute();
+  const site = saved?.site ?? null;
+  const { path, activeId, navigate, navigateToSection } = useBookRoute();
+  const isHome = path === "/";
+  const isDocumentsPage = path === "/documents";
+  const isPhotosPage = path === "/photos";
+  const isKnownPage = isHome || isDocumentsPage || isPhotosPage;
 
-  useDocumentMeta(site, path);
-  const chapter = CHAPTERS[path];
+  useDocumentMeta(site, path, activeId);
 
-  if (chapter === undefined && site === null) {
+  if (!isKnownPage) {
     return (
       <div className="book-site min-h-screen bg-background text-foreground">
         <main id="book-reading" tabIndex={-1} className="mx-auto max-w-6xl">
           <NotWritten path={path} onNavigate={navigate} />
         </main>
-        <BookContents activePath="" onNavigate={navigate} />
+        <BookContents mode="detail" activeId="" onNavigate={navigateToSection} />
       </div>
     );
   }
 
   if (site === null) {
-    if (query.status === "error" && query.error !== null) {
+    let statusContent: ReactNode;
+    if (query.status === "empty") {
+      statusContent = (
+        <PublicStatus
+          title="Portfolio not published yet"
+          description="No public profile has been saved. The site owner can add real profile details and records in the editor."
+          action={<a href="/admin" className="btn btn-primary">Open the editor</a>}
+        />
+      );
+    } else if (query.status === "error" && query.error !== null) {
       const setupNeeded = query.error.code === "invalid-input";
-      return (
+      statusContent = (
         <PublicStatus
           title={setupNeeded ? "Portfolio is not connected yet" : "The portfolio couldn’t be opened"}
           description={query.error.message}
@@ -88,9 +146,24 @@ export function PublicSite() {
           )}
         />
       );
+    } else {
+      statusContent = <PublicStatus title="Loading portfolio…" loading />;
     }
-    return <PublicStatus title="Loading portfolio…" loading />;
+
+    if (isHome) return statusContent;
+    return (
+      <div className="book-site min-h-screen bg-background text-foreground">
+        {statusContent}
+        <BookContents mode="detail" activeId={activeId} onNavigate={navigateToSection} />
+      </div>
+    );
   }
+
+  const photoSite: PhotoGallerySite = {
+    images: site.images,
+    profilePhotoKey: site.profilePhotoKey,
+    passportPhotoKey: site.passportPhotoKey,
+  };
 
   return (
     <div className="book-site min-h-screen overflow-x-clip bg-background text-foreground">
@@ -103,10 +176,16 @@ export function PublicSite() {
 
       <div className="book-layout mx-auto max-w-[96rem] lg:pr-[19rem]">
         <header id="top" className="mx-auto flex max-w-6xl items-center justify-between px-6 pt-5 sm:px-10 lg:px-14">
-          <a href="/" onClick={(event) => { event.preventDefault(); navigate("/"); }} className="group inline-flex min-h-11 items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <a
+            href="/#profile"
+            onClick={(event) => {
+              event.preventDefault();
+              navigateToSection("profile");
+            }}
+            className="group inline-flex min-h-11 items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <span className="grid size-9 place-items-center rounded-full border border-border text-xs font-serif font-semibold">S.</span>
             <span>
-              <span className="block font-serif text-base font-semibold leading-tight">{site.name}</span>
               <span className="block text-xs uppercase tracking-[0.14em] text-muted-foreground">Portfolio and records</span>
             </span>
           </a>
@@ -114,42 +193,47 @@ export function PublicSite() {
         </header>
 
         <main id="book-reading" tabIndex={-1} className="book-reading relative mx-auto mt-3 max-w-6xl">
-          <p className="sr-only" aria-live="polite" aria-atomic="true">
-            {chapter?.title ?? "Page not found"}
-          </p>
-          <div key={path} className="book-chapter-content">
-            {path === "/" && <Hero site={site} />}
-            {path === "/records" && (
-              <>
-                <ChapterMarker number="02" note="Documents and portraits" />
-                {site.resumeKey || site.profilePhotoKey || site.passportPhotoKey ? (
-                  <RecordsSection site={site} />
-                ) : (
-                  <section className="container-page pb-20 sm:pb-24" aria-labelledby="records-empty-heading">
-                    <h1 id="records-empty-heading" className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold tracking-tight">Documents</h1>
-                    <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">No public downloads have been added yet.</p>
-                  </section>
-                )}
-              </>
-            )}
-            {path === "/gallery" && (
-              <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading photos…</p>}>
-                <GalleryChapter site={site} />
+          {isHome ? (
+            <>
+              <p className="sr-only" aria-live="polite" aria-atomic="true">
+                {SECTION_TITLES[activeId] ?? "Profile"}
+              </p>
+              <div id="profile" className="scroll-mt-24">
+                <Hero site={site} />
+              </div>
+              <Suspense fallback={<p role="status" className="container-page py-8 text-sm text-muted-foreground">Loading records…</p>}>
+                <HomeSections site={site} />
               </Suspense>
-            )}
-            {path === "/experience" && (
-              <>
-                <ChapterMarker number="04" note="Selected work" />
-                <ExperienceSection entries={site.experience} />
-              </>
-            )}
-            {chapter === undefined && <NotWritten path={path} onNavigate={navigate} />}
-          </div>
+              <ExperienceSection entries={site.experience} />
+            </>
+          ) : isDocumentsPage ? (
+            <>
+              <ChapterMarker number="02" note="Documents and portraits" />
+              {hasPublicDocuments(site)
+                ? (
+                  <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading documents…</p>}>
+                    <RecordsSection site={site} />
+                  </Suspense>
+                )
+                : <EmptyDocuments />}
+            </>
+          ) : (
+            <>
+              <ChapterMarker number="03" note="Portfolio photographs" />
+              <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading photos…</p>}>
+                <GalleryChapter site={photoSite} />
+              </Suspense>
+            </>
+          )}
         </main>
 
-        <Footer site={site} />
       </div>
-      <BookContents activePath={chapter ? path : ""} onNavigate={navigate} />
+      <Footer site={site} />
+      <BookContents
+        mode={isHome ? "home" : "detail"}
+        activeId={activeId}
+        onNavigate={navigateToSection}
+      />
     </div>
   );
 }

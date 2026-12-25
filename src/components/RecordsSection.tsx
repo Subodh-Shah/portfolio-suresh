@@ -1,7 +1,7 @@
 import { Download, FileText } from "lucide-react";
 
 import type { SiteContent } from "../types/site";
-import { mediaDownloadUrl, mediaUrl } from "../utils/media";
+import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
 import { CvPreview } from "./CvPreview";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
 
@@ -10,9 +10,13 @@ interface RecordsSectionProps {
 }
 
 export function RecordsSection({ site }: RecordsSectionProps) {
-  const resumeUrl = mediaUrl(site.resumeKey);
-  const profilePhotoUrl = mediaUrl(site.profilePhotoKey);
-  const passportPhotoUrl = mediaUrl(site.passportPhotoKey);
+  const publicMediaUrl = (key: string | undefined) => {
+    const url = mediaUrl(key);
+    return key && url && !isPlaceholderMedia(key, url) ? url : null;
+  };
+  const resumeUrl = publicMediaUrl(site.resumeKey);
+  const profilePhotoUrl = publicMediaUrl(site.profilePhotoKey);
+  const passportPhotoUrl = publicMediaUrl(site.passportPhotoKey);
 
   if (resumeUrl === null && profilePhotoUrl === null && passportPhotoUrl === null) {
     return null;
