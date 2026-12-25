@@ -1,7 +1,8 @@
 # portfolio-suresh — Project Plan
 
 Single-page personal portfolio for Suresh: monochrome, light/dark, responsive,
-with a bio hero, experience section, and Backblaze B2-hosted media.
+with an interactive digital-book reading experience, public chapters, and a
+private Firebase content manager.
 
 ## Scope (prototype — PS-001)
 
@@ -34,6 +35,7 @@ with a bio hero, experience section, and Backblaze B2-hosted media.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-001-site-prototype` | `feature/ps-001-site-prototype → develop` | Local PR description recorded below (no remote attached) | Approved with minor fixes — all findings applied and re-verified 2026-12-24 | Pass: typecheck, lint, build, responsive screenshots at 320/390/768/1440px light + dark (no test runner in prototype) | Merged — squash merge into `develop` on 2026-12-24; feature branch deleted |
 | PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for profile/passport photos, CV/work photos/socials/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → develop` | Feature commits pushed; PR creation pending GitHub sign-in | Initial implementation approved; revised records/gallery UI implemented | Pass: typecheck, lint, 52 unit tests, 14 Firestore/Storage rules tests, production build | Pending PR |
+| PS-003 | Book navigation, page turns, chapter redesign, Gallery collections/downloads, Not Written fallback | Orchestrator (delegated system, design, and gallery workstreams) | `feature/ps-003-digital-book` | `feature/ps-003-digital-book → develop` | Local implementation; not pushed yet | Independent review approved after focus management fix | Pass: typecheck, lint, 55 unit tests, 14 Firestore/Storage rules tests, production build; browser route/mobile checks pass | Pending |
 
 ## PR — PS-001
 
@@ -124,3 +126,65 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 | 2026-12-25 | PS-002 | Storage and upload implementation | Firebase Storage emulator/rules/helper added; admin local uploads work for profile photo, PDF CV, and hero images; public site displays saved media URLs |
 | 2026-12-25 | PS-002 | Verification and review | Typecheck, lint, build, 52 unit tests, 14 Firestore/Storage rules tests pass; independent review approved after CV attachment metadata fix; local emulator upload flow verified |
 | 2026-12-25 | PS-002 | Records UI revision | Added a separate passport-size photo field, a Records and Downloads section, a work photo gallery, and sentence-case UI labels after user feedback |
+
+## Scope (digital book — PS-003)
+
+### Requirements
+
+- Recast the public site as a responsive digital book with chapter routes, a right-side
+  table of contents, an opening/title page, scrollable chapter content, and an intentional
+  unwritten-chapter fallback. Preserve the `/admin` CMS route and all public content data.
+- Add a Gallery chapter that organizes real CMS media into work images, profile/passport
+  photos, and documents, with previews, individual download/save actions, and bulk image
+  downloads when the source supports cross-origin retrieval.
+- Add route-aware, directional CSS page turns for adjacent chapters and a restrained
+  transition for larger jumps. Preserve direct URL and browser back/forward behavior,
+  keyboard/touch use, and reduced-motion preferences.
+- Do not treat bundled starter placeholder portraits or placeholder CV as real resources.
+
+### Audit and architecture decisions
+
+- Existing path-level routes: public `/` and lazy-loaded `/admin`; current public sections
+  are anchors, not routes. No router dependency is installed.
+- Public content comes from `site/public` with starter fallback; preserve bio/contact,
+  social links, profile/passport photo, resume, work images, experience, loading/error
+  states, theme toggle, and admin editing.
+- Add lightweight path routing with native History API (`/`, `/records`, `/gallery`,
+  `/experience`); keep `/admin` route behavior. Map `/photos` to `/gallery` for continuity.
+- Desktop uses a book index rail; mobile uses a compact accessible chapter drawer.
+  Chapter content stays in normal document flow and scrolls naturally.
+- Animate a temporary page leaf with CSS 3D transforms for one/two chapter jumps; use a
+  brief non-page-flip transition for larger jumps. No animation package is needed.
+- Available local files are only placeholder portrait SVGs and `resume-placeholder.pdf`;
+  gallery is empty until real CMS uploads are configured. Profile and passport media are
+  already distinct in the content model. Bulk ZIP requires a small client ZIP utility and
+  can only include remote media when CORS permits fetching it.
+
+### Milestones and acceptance
+
+| ID | Workstream | Acceptance | Status |
+| --- | --- | --- | --- |
+| PS-003.1 | Route and book-shell implementation | Direct chapter URLs, back/forward, active TOC, mobile drawer, Not Written fallback, accessible reduced-motion page transitions | Done; browser checked direct routes, alias, history, and mobile drawer |
+| PS-003.2 | Chapter redesign | Opening, records, gallery, and experience each have distinct book chapter composition and retain existing content/actions | Done; opening/records/gallery/experience chapters render with existing CMS data |
+| PS-003.3 | Resource gallery | Real uploaded work images and PP photos are separate albums; documents are listed; previews and individual downloads work; bulk image ZIP reports failures clearly | Implemented; actual downloads cannot be exercised without real media, which the repo does not contain; placeholders are filtered out; CORS behavior is reported |
+| PS-003.4 | Integration and QA | Typecheck, lint, unit/rules tests, build, direct routes, nav directions, reduced-motion, and mobile layout verified | Pass: typecheck, lint, 55 unit tests, 14 rules tests, build; browser verified routes/history/mobile drawer; transition direction/distance checked in code; CORS media downloads remain source-dependent |
+| PS-003.5 | Independent review and delivery | Read-only review findings addressed; plan and git integration status recorded | Review approved after lightbox focus fix; ready for commit/push |
+
+### PS-003 workstream ownership
+
+- Orchestrator: route shell integration, implementation plan, final verification.
+- System audit agent: route and functionality inventory (complete, read-only).
+- Book design audit agent: responsive book-shell and animation design (complete, read-only).
+- Gallery audit agent: actual assets and download constraints (complete, read-only).
+- Book design audit agent: built the standalone responsive `BookContents` component.
+- Gallery workstream: built `GalleryChapter`, album filters, image previews, downloads, ZIP
+  actions, and placeholder filtering.
+- Orchestrator: routed chapters, integrated page turns/fallback, adapted opening and footer,
+  and maintained `PLAN.md`.
+
+| Date | Task | Event | Details |
+| --- | --- | --- | --- |
+| 2026-12-25 | PS-003 | Planning and audits | Confirmed public `/` plus `/admin`, no installed router, only placeholder bundled assets, existing CMS media fields, and cross-origin bulk-download constraints; recorded the History API/CSS-only book approach |
+| 2026-12-25 | PS-003 | Book experience integrated | Added chapter paths, responsive contents drawer/rail, CSS 3D page turns, editorial opening, Gallery and Not Written chapters; preserved the admin route |
+| 2026-12-25 | PS-003 | Initial QA | Typecheck, lint, 55 unit tests, 14 rules tests, production build pass; browser verified chapter paths, `/photos` alias, browser Back, unknown route, and mobile drawer; actual media downloads await real content |
+| 2026-12-25 | PS-003 | Independent review | Review approved after adding lightbox focus entry, Tab trap, and focus restoration; replaced fake folio and lazy-loaded Gallery/ZIP code |

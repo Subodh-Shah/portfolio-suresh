@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import type { SiteContent } from "../types/site";
 import { mediaUrl } from "../utils/media";
@@ -9,101 +9,92 @@ interface HeroProps {
 }
 
 export function Hero({ site }: HeroProps) {
-  const firstName = site.name.trim().split(/\s+/)[0] ?? "";
-  const greeting = firstName === "" ? "Hello there." : `Hello, I'm ${firstName}.`;
-  const roleLine = [
-    site.role.trim(),
-    site.location.trim() === "" ? "" : `from ${site.location.trim()}`,
-  ]
+  const displayName = site.name.trim() || "A personal story";
+  const roleLine = [site.role.trim(), site.location.trim()]
     .filter(Boolean)
-    .join(" ");
+    .join(" · ");
   const email = site.email?.trim() ?? "";
   const profilePhoto = site.profilePhotoKey
-    ? { key: site.profilePhotoKey, alt: `Profile photo of ${site.name}` }
+    ? { key: site.profilePhotoKey, alt: `Portrait of ${displayName}` }
     : site.images[0];
   const portfolioImages = profilePhoto === undefined ? [] : [profilePhoto];
   const hasImages = portfolioImages.some((image) => mediaUrl(image.key) !== null);
-  const hasActions = email !== "";
-  const hasSocials = site.socials.length > 0;
 
   return (
     <section
       id="bio"
       aria-labelledby="hero-heading"
-      className="container-page overflow-x-clip pt-12 pb-16 sm:pt-20 sm:pb-24 md:pt-24 md:pb-28"
+      className="book-opening relative mx-auto max-w-6xl px-6 pt-10 pb-16 sm:px-10 sm:pt-16 sm:pb-24 lg:px-14"
     >
+      <div className="mb-12 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground sm:mb-16">
+        <span className="h-px w-10 bg-border" aria-hidden="true" />
+        A personal volume
+      </div>
       <div
         className={
           hasImages
-            ? "grid items-center gap-12 sm:gap-14 md:grid-cols-[minmax(0,1fr)_clamp(11rem,30%,16rem)]"
-            : "max-w-2xl"
+            ? "grid items-center gap-12 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.72fr)] md:gap-16"
+            : "max-w-3xl"
         }
       >
         <div className="min-w-0">
+          <p className="font-serif text-lg italic text-muted-foreground">The working life of</p>
           <h1
             id="hero-heading"
-            className="animate-rise font-serif text-[clamp(2.5rem,6.4vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.03em] text-balance"
+            className="mt-2 font-serif text-[clamp(3.4rem,9vw,7rem)] font-semibold leading-[0.88] tracking-[-0.055em] text-balance"
           >
-            {greeting}{" "}
-            <span aria-hidden="true" className="inline-block">
-              👋
-            </span>
+            {displayName}
           </h1>
-
           {roleLine !== "" && (
-            <p className="mt-4 animate-rise text-[clamp(1rem,1.8vw,1.15rem)] leading-snug text-muted-foreground [animation-delay:60ms]">
+            <p className="mt-6 text-sm font-medium tracking-wide text-muted-foreground sm:text-base">
               {roleLine}
             </p>
           )}
-
-          {site.intro.trim() !== "" && (
-            <p className="mt-6 max-w-lg animate-rise break-words text-[clamp(0.9375rem,1.4vw,1.0625rem)] leading-relaxed text-foreground/85 [animation-delay:120ms]">
-              {site.intro}
+          <div className="mt-12 border-l border-border pl-5 sm:mt-16 sm:pl-7">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Foreword
             </p>
-          )}
-
-          {hasActions && (
-            <div className="mt-8 flex animate-rise flex-wrap items-center gap-3 [animation-delay:180ms]">
-              {email !== "" && (
-                <a
-                  href={`mailto:${email}`}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-all duration-200 hover:opacity-85 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  Get in touch
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </a>
-              )}
-            </div>
-          )}
-
-          {hasSocials && (
-            <ul
-              role="list"
-              className="mt-6 flex animate-rise flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground [animation-delay:240ms]"
-            >
-              {site.socials.map((social, index) => (
-                <li key={`${social.label}-${index}`}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center gap-1 rounded-sm underline-offset-4 transition-colors duration-200 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  >
-                    {social.label}
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-3.5"
-                      strokeWidth={1.75}
-                    />
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+            {site.intro.trim() !== "" && (
+              <p className="mt-3 max-w-xl font-serif text-[clamp(1.2rem,2.3vw,1.65rem)] leading-[1.55] text-foreground/85">
+                {site.intro}
+              </p>
+            )}
+          </div>
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            {email !== "" && (
+              <a
+                href={`mailto:${email}`}
+                className="rounded-sm font-medium underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Correspond with Suresh
+              </a>
+            )}
+            {site.socials.map((social, index) => (
+              <a
+                key={`${social.label}-${index}`}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-1 rounded-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {social.label}
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ))}
+          </div>
         </div>
-
-        {hasImages && <HeroImageStack images={portfolioImages} />}
+        {hasImages && (
+          <div className="mx-auto w-full max-w-[22rem] md:mr-0">
+            <HeroImageStack images={portfolioImages} />
+            <p className="mt-5 text-right font-serif text-sm italic text-muted-foreground">
+              {displayName}, in profile
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="mt-16 border-t border-border pt-4 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:mt-24">
+        Opening chapter
       </div>
     </section>
   );

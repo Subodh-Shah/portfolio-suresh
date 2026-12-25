@@ -14,11 +14,6 @@ export function Footer({ site }: FooterProps) {
   const year = new Date().getFullYear();
   const displayName = site.name.trim() === "" ? "Portfolio" : site.name.trim();
   const resumeUrl = mediaUrl(site.resumeKey);
-  const hasRecords =
-    resumeUrl !== null ||
-    mediaUrl(site.profilePhotoKey) !== null ||
-    mediaUrl(site.passportPhotoKey) !== null;
-  const hasPhotos = site.images.some((image) => mediaUrl(image.key) !== null);
 
   return (
     <footer className="border-t border-border">
@@ -39,26 +34,18 @@ export function Footer({ site }: FooterProps) {
             <nav aria-label="Footer">
               <ul role="list" className="grid gap-0.5">
                 <li>
-                  <a href="#bio" className={FOOTER_LINK_CLASS}>
-                    Profile
+                  <a href="/" className={FOOTER_LINK_CLASS}>
+                    Opening
                   </a>
                 </li>
-                {hasRecords && (
-                  <li>
-                    <a href="#records" className={FOOTER_LINK_CLASS}>
-                      Records
-                    </a>
-                  </li>
-                )}
-                {hasPhotos && (
-                  <li>
-                    <a href="#photos" className={FOOTER_LINK_CLASS}>
-                      Photos
-                    </a>
-                  </li>
-                )}
                 <li>
-                  <a href="#experience" className={FOOTER_LINK_CLASS}>
+                  <a href="/records" className={FOOTER_LINK_CLASS}>Records</a>
+                </li>
+                <li>
+                  <a href="/gallery" className={FOOTER_LINK_CLASS}>Gallery</a>
+                </li>
+                <li>
+                  <a href="/experience" className={FOOTER_LINK_CLASS}>
                     Experience
                   </a>
                 </li>
@@ -109,11 +96,11 @@ export function Footer({ site }: FooterProps) {
             >
               Admin
             </a>
-            <a
-              href="#bio"
+              <a
+                href="/"
               className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"
             >
-              Back to top
+              Back to opening
               <ArrowUp
                 aria-hidden="true"
                 className="size-3.5"

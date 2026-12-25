@@ -1,7 +1,8 @@
 # portfolio-suresh
 
-A responsive, monochrome portfolio and private editing area for Suresh. The public
-site reads its content from Firestore. An authorized family member can manage the
+A responsive, monochrome digital book for Suresh with a private editing area. The
+public site reads its content from Firestore and presents the opening, records,
+gallery, and experience as chapters. An authorized family member can manage the
 bio, work photos, social links, experience, profile portrait, passport-size
 photo, and CV at `/admin`. Local file uploads use Firebase Storage; existing
 Backblaze B2 media keys remain supported.
@@ -15,6 +16,30 @@ Backblaze B2 media keys remain supported.
 
 The public entry point lazy-loads the admin area. The design supports light and
 dark themes, keyboard navigation, reduced motion, and narrow screens from 320px.
+
+## Reading the book
+
+- `/` is the title page and foreword.
+- `/records` contains the CV and separate profile/passport photo records.
+- `/gallery` organizes real work photos, profile pictures, and documents. The
+  original `/photos` path redirects to this chapter.
+- `/experience` contains the work history.
+- Unrecognized public paths open the intentional **Not Written** chapter.
+- `/admin` remains the private Firebase CMS.
+
+The desktop table of contents sits beside the reading area. On narrow screens it
+opens as a compact contents drawer. Navigation updates the URL and browser
+history; adjacent chapters use a short CSS 3D page turn, and reduced-motion users
+get the immediate chapter change. Chapter contents remain normally scrollable.
+
+The Gallery provides individual Save to Phone / Download controls and ZIP
+downloads for work photos, profile pictures, or all images. ZIP downloads fetch
+the original bytes, so the media host must allow cross-origin requests (CORS).
+If a host blocks that fetch, the page reports which files could not be included
+and offers an **Open original** link for the browser’s native save flow. Starter
+placeholder artwork and the placeholder CV are intentionally omitted from the
+Gallery. The repository currently contains no real user media; its albums stay
+empty until real items are uploaded in `/admin`.
 
 ## Local development
 
@@ -141,11 +166,13 @@ npm run preview
 `emulators` script starts Auth, Firestore, and Storage for interactive local
 development.
 
-The latest production build's initial public entry is 38.26 kB (11.46 kB gzip).
-The admin chunk is lazy-loaded at 162.23 kB (47.37 kB gzip); React is 217.54 kB
+The latest production build's initial public entry is 44.93 kB (13.64 kB gzip).
+The Gallery chapter is lazy-loaded at 13.93 kB (4.49 kB gzip), with its ZIP
+library deferred until a bulk download is requested (9.23 kB, 4.64 kB gzip).
+The admin chunk is lazy-loaded at 162.22 kB (47.35 kB gzip); React is 217.54 kB
 (68.02 kB gzip). The Firebase-backed public content service is deferred until
 content loads and is 504.39 kB (153.90 kB gzip), which triggers Vite's chunk
-warning. CSS is 35.67 kB (7.79 kB gzip).
+warning. CSS is 48.37 kB (9.70 kB gzip).
 
 ## Deployment
 
@@ -171,7 +198,7 @@ Cloudflare Pages, configure an SPA fallback to `/index.html`.
 ```text
 src/
   admin/       Admin login, workspace, and content editors
-  components/  Public portfolio sections and status states
+  components/  Book navigation, chapters, gallery, and status states
   config/      Firebase app and Auth setup
   content/     Starter public content
   hooks/       Async state, mutations, and auth
