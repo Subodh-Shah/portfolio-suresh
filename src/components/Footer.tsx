@@ -85,8 +85,8 @@ export function Footer({ site }: FooterProps) {
               )}
             </div>
 
-            <div className="mt-6 border-t border-border/80 pt-4 text-xs text-muted-foreground sm:mt-7">
-              <p>© {year} {displayName}</p>
+            <div className="mt-6 border-t border-border/80 px-12 pt-4 text-center text-xs text-muted-foreground sm:mt-7 sm:px-0">
+              <p className="break-words">© {year} {displayName}</p>
             </div>
           </div>
         </div>

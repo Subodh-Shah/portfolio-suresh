@@ -108,21 +108,21 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
             goTo(active + (event.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="relative flex min-h-[18rem] flex-1 snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[24rem] lg:h-[max(14.7rem,calc(52.5svh_-_9.45rem))] lg:min-h-0 lg:flex-none"
+        className="relative flex flex-none snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-[max(16.2rem,calc(90svh_-_16.2rem))] sm:h-[max(21.6rem,calc(90svh_-_16.2rem))] lg:h-[clamp(22rem,32vw,30rem)]"
       >
         {photos.map((photo, index) => (
           <li
             key={photo.key}
-            className={`min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-muted ${photos.length === 1 ? "w-full" : "w-[84%] sm:w-[80%]"} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-end" : "snap-center"}`}
+            className={`min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-background ${photos.length === 1 ? "w-full" : "w-[84%] sm:w-[80%]"} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-end" : "snap-center"}`}
           >
             <a
               href={photo.previewUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open photo: ${photo.title}`}
-              className="block h-full touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="flex h-full w-full items-center justify-center touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <img src={photo.previewUrl} alt={photo.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              <img src={photo.previewUrl} alt={photo.alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
             </a>
           </li>
         ))}
@@ -200,7 +200,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
       <section
         id="photos"
         aria-labelledby="home-photos-heading"
-        className="flex min-h-[calc(100svh-6rem)] flex-col scroll-mt-24 lg:min-h-0"
+        className={`flex flex-col scroll-mt-24 ${photoPreviews.length === 0 ? "min-h-[calc(100svh-6rem)] lg:min-h-0" : ""}`}
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
