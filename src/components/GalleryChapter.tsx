@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Download,
   Image as ImageIcon,
-  Share2,
   X,
 } from "lucide-react";
 
@@ -350,7 +349,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
               >
                 {images.map((item) => (
                   <li key={item.id} className="min-w-0 w-[min(80vw,18rem)] shrink-0 snap-start md:w-auto">
-                    <article className="group overflow-hidden rounded-2xl border border-border bg-card">
+                    <article className="group relative overflow-hidden rounded-2xl border border-border bg-card">
                       <div className="relative">
                         <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                           <img src={item.url} alt={item.title} loading="lazy" decoding="async" className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] ${item.album === "profile" ? "aspect-[3/4]" : item.album === "passport" ? "aspect-[7/9]" : "aspect-[4/3]"}`} />
@@ -358,18 +357,12 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
                         <button
                           type="button"
                           onClick={() => void saveItem(item)}
-                          aria-label={`Save ${item.title} to phone or download`}
-                          title="Save to phone or download"
-                          className="absolute top-2 right-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border/80 bg-card/95 px-3 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          aria-label={`Download ${item.title}`}
+                          title="Download photo"
+                          className="absolute top-2 right-2 grid size-11 place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                         >
-                          <Share2 aria-hidden="true" className="size-4 text-accent" />
-                          <span className="hidden sm:inline">Save</span>
+                          <Download aria-hidden="true" className="size-4 text-accent" />
                         </button>
-                      </div>
-                      <div className="p-3 sm:p-4">
-                        <p className="truncate text-sm font-medium" title={item.title}>{item.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{item.album === "profile" ? "Portfolio portrait" : item.album === "passport" ? "Separate print photo" : "Work photo"}</p>
-                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-xs font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Open original</a>
                       </div>
                     </article>
                   </li>

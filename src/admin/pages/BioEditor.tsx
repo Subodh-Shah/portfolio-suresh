@@ -29,6 +29,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
   const [values, setValues] = useState<BioFormValues>(() => bioFormFromSite(site));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [activeUploads, setActiveUploads] = useState(0);
+  const [mediaResetKey, setMediaResetKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const toast = useAdminToast();
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
@@ -57,6 +58,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
   function handleReset(): void {
     setValues(bioFormFromSite(site));
     setErrors({});
+    setMediaResetKey((current) => current + 1);
     save.reset();
   }
 
@@ -176,6 +178,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
           </div>
           <div className="space-y-3 sm:col-span-2">
             <MediaUploadField
+              key={`profile-photo-${mediaResetKey}`}
               id="bio-profile-photo-upload"
               label="Portfolio portrait"
               category="profile"
@@ -189,6 +192,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             />
             <p className="field-hint -mt-2">Shown beside your introduction on the home page.</p>
             <MediaUploadField
+              key={`passport-photo-${mediaResetKey}`}
               id="bio-passport-photo-upload"
               label="Passport-size photo"
               category="passport"
@@ -203,6 +207,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             />
             <p className="field-hint -mt-2">For forms and printing.</p>
             <MediaUploadField
+              key={`cv-${mediaResetKey}`}
               id="bio-resume-upload"
               label="CV (PDF)"
               category="resume"

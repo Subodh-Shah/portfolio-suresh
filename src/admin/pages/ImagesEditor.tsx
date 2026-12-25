@@ -1,5 +1,5 @@
 import { ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
 import { saveSiteContent } from "../../services/siteService";
@@ -36,6 +36,8 @@ interface ImagesEditorProps {
 
 export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
   const [rows, setRows] = useState<ImageRow[]>(() => rowsFromSite(site));
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const localPreviewUrls = useRef(new Map<string, string>());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [draft, setDraft] = useState<ImageRow | null>(null);
   const [draftErrors, setDraftErrors] = useState<FieldErrors>({});
@@ -45,6 +47,11 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
   const busy = save.status === "submitting" || activeUploads > 0;
 
+  useEffect(() => () => {
+    for (const url of localPreviewUrls.current.values()) URL.revokeObjectURL(url);
+    localPreviewUrls.current.clear();
+  }, []);
+
   const comparableRows = rows
     .map(({ key, alt }) => ({ key: key.trim(), alt: alt.trim() }))
     .filter(({ key, alt }) => key !== "" || alt !== "");
@@ -52,6 +59,25 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
 
   function clearFeedback(): void {
     if (save.status === "error" || save.status === "success") save.reset();
+  }
+
+  function setLocalPreview(uid: string, url: string | null): void {
+    const previous = localPreviewUrls.current.get(uid);
+    if (previous !== undefined && previous !== url) URL.revokeObjectURL(previous);
+    if (url === null) localPreviewUrls.current.delete(uid);
+    else localPreviewUrls.current.set(uid, url);
+    setLocalPreviews((current) => {
+      const next = { ...current };
+      if (url === null) delete next[uid];
+      else next[uid] = url;
+      return next;
+    });
+  }
+
+  function clearLocalPreviews(): void {
+    for (const url of localPreviewUrls.current.values()) URL.revokeObjectURL(url);
+    localPreviewUrls.current.clear();
+    setLocalPreviews({});
   }
 
   function updateRow(uid: string, patch: Partial<Pick<ImageRow, "key" | "alt">>): void {
@@ -79,6 +105,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
 
   function closeAddDialog(): void {
     if (activeUploads > 0) return;
+    if (draft !== null) setLocalPreview(draft.uid, null);
     setDraft(null);
     setDraftErrors({});
   }
@@ -114,6 +141,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
   }
 
   function removeRow(uid: string): void {
+    setLocalPreview(uid, null);
     setRows((current) => current.filter((row) => row.uid !== uid));
     setErrors({});
     clearFeedback();
@@ -121,6 +149,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
 
   function handleReset(): void {
     setRows(rowsFromSite(site));
+    clearLocalPreviews();
     setErrors({});
     save.reset();
   }
@@ -146,6 +175,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
     if (result.ok) {
       onSaved(result.data);
       setRows(rowsFromSite(result.data.site));
+      clearLocalPreviews();
       toast.show("success", "Photos saved and published.");
     } else {
       const mappedErrors: FieldErrors = {};
@@ -209,7 +239,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
         ) : (
           <ol role="list" className="space-y-4">
             {rows.map((row, index) => {
-              const previewUrl = mediaUrl(row.key);
+              const previewUrl = localPreviews[row.uid] ?? mediaUrl(row.key);
               const keyError = errors[`image-${index}-key`];
               const altError = errors[`image-${index}-alt`];
               const imageNumber = index + 1;
@@ -277,6 +307,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                             fieldError={keyError}
                             disabled={save.status === "submitting"}
                             onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
+                            onPreviewChange={(url) => setLocalPreview(row.uid, url)}
                             onUploaded={(value) => {
                               updateRow(row.uid, { key: value });
                             }}
@@ -362,6 +393,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
               fieldError={draftErrors.key}
               disabled={save.status === "submitting"}
               onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
+              onPreviewChange={(url) => setLocalPreview(draft.uid, url)}
               onUploaded={(value) => updateDraft({ key: value })}
             />
             <TextField

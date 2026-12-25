@@ -60,7 +60,7 @@ function useDocumentMeta(site: SiteContent | null, path: string, activeId: strin
       if (site === null || !isKnownPage) {
         meta.content = `This page is not part of ${name}'s portfolio.`;
       } else if (pageTitle === "Documents") {
-        meta.content = `${name}: browse and download the public CV and portrait records.`;
+        meta.content = `${name}: browse and download public documents.`;
       } else if (pageTitle === "Photos") {
         meta.content = `${name}: browse and download portfolio, passport-size, and work photos.`;
       } else {
@@ -94,10 +94,8 @@ function EmptyDocuments() {
 }
 
 function hasPublicDocuments(site: SiteContent): boolean {
-  return [site.resumeKey, site.profilePhotoKey, site.passportPhotoKey].some((key) => {
-    const url = mediaUrl(key);
-    return key !== undefined && url !== null && !isPlaceholderMedia(key, url);
-  });
+  const url = mediaUrl(site.resumeKey);
+  return site.resumeKey !== undefined && url !== null && !isPlaceholderMedia(site.resumeKey, url);
 }
 
 export function PublicSite() {
@@ -208,7 +206,7 @@ export function PublicSite() {
             </>
           ) : isDocumentsPage ? (
             <>
-              <ChapterMarker number="02" note="Documents and portraits" />
+              <ChapterMarker number="02" note="Public documents" />
               {hasPublicDocuments(site)
                 ? (
                   <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading documents…</p>}>

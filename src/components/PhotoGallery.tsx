@@ -1,4 +1,4 @@
-import { Download, ExternalLink } from "lucide-react";
+import { Download } from "lucide-react";
 
 import type { HeroImage } from "../types/site";
 import { mediaUrl } from "../utils/media";
@@ -41,7 +41,7 @@ export function PhotoGallery({ images }: PhotoGalleryProps) {
       <ul role="list" className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map((photo) => (
           <li key={`${photo.url}-${photo.index}`}>
-            <figure className="panel overflow-hidden">
+            <figure className="panel relative overflow-hidden">
               <a
                 href={photo.url}
                 target="_blank"
@@ -57,32 +57,17 @@ export function PhotoGallery({ images }: PhotoGalleryProps) {
                   className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
                 />
               </a>
-              <figcaption className="flex items-center justify-between gap-3 p-4">
-                <span className="min-w-0 break-words text-sm font-medium">
-                  {photo.alt}
-                </span>
-                <div className="flex shrink-0 items-center gap-1">
-                  <a
-                    href={photo.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${photo.alt} in a new tab`}
-                    className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ExternalLink aria-hidden="true" className="size-4" />
-                  </a>
-                  <a
-                    href={photo.url}
-                    download
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Download ${photo.alt}`}
-                    className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Download aria-hidden="true" className="size-4" />
-                  </a>
-                </div>
-              </figcaption>
+              <a
+                href={photo.url}
+                download
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Download photo ${photo.index + 1}`}
+                title="Download photo"
+                className="absolute top-2 right-2 grid size-11 place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Download aria-hidden="true" className="size-4" />
+              </a>
             </figure>
           </li>
         ))}

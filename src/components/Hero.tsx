@@ -15,7 +15,7 @@ export function Hero({ site }: HeroProps) {
   const email = site.email?.trim() ?? "";
   const profilePhoto = site.profilePhotoKey
     ? { key: site.profilePhotoKey, alt: `Portrait of ${displayName}` }
-    : site.images[0];
+    : undefined;
   const portfolioImages = profilePhoto === undefined ? [] : [profilePhoto];
   const hasImages = portfolioImages.some((image) => mediaUrl(image.key) !== null);
 

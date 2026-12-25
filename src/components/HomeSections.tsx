@@ -9,7 +9,7 @@ interface HomeSectionsProps {
 }
 
 interface DocumentRecord {
-  id: "cv" | "profile" | "passport";
+  id: "cv";
   title: string;
   detail: string;
   previewUrl: string;
@@ -32,37 +32,8 @@ function getMediaUrls(key: string | undefined): { previewUrl: string; downloadUr
 }
 
 function getDocuments(site: SiteContent): DocumentRecord[] {
-  const documents: DocumentRecord[] = [];
   const cv = getMediaUrls(site.resumeKey);
-  const portrait = getMediaUrls(site.profilePhotoKey);
-  const passportPhoto = getMediaUrls(site.passportPhotoKey);
-
-  if (cv !== null) {
-    documents.push({
-      id: "cv",
-      title: "CV",
-      detail: "PDF document",
-      ...cv,
-    });
-  }
-  if (portrait !== null) {
-    documents.push({
-      id: "profile",
-      title: "Portfolio portrait",
-      detail: "Profile photo",
-      ...portrait,
-    });
-  }
-  if (passportPhoto !== null) {
-    documents.push({
-      id: "passport",
-      title: "Passport-size photo",
-      detail: "For forms and printing",
-      ...passportPhoto,
-    });
-  }
-
-  return documents;
+  return cv === null ? [] : [{ id: "cv", title: "CV", detail: "PDF document", ...cv }];
 }
 
 function getPhotos(site: SiteContent): PhotoRecord[] {
@@ -109,12 +80,10 @@ function BrowseAllLink({ href, label }: { href: string; label: string }) {
 }
 
 function DocumentRow({ record }: { record: DocumentRecord }) {
-  const Icon = record.id === "cv" ? FileText : ImageIcon;
-
   return (
     <li className="flex min-w-0 items-center gap-3 py-2.5">
       <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted/65 text-accent">
-        <Icon aria-hidden="true" className="size-4" strokeWidth={1.8} />
+        <FileText aria-hidden="true" className="size-4" strokeWidth={1.8} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-foreground">{record.title}</span>
@@ -221,12 +190,12 @@ export function HomeSections({ site }: HomeSectionsProps) {
               className="grid min-w-0 grid-flow-col auto-cols-[88%] gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-2 touch-pan-x md:grid-flow-row md:auto-cols-auto md:grid-cols-4 md:overflow-visible md:pb-0"
             >
               {photoPreviews.map((photo) => (
-                <li key={photo.key} className="min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-muted/50">
+                <li key={photo.key} className="relative min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-muted/50">
                   <a
                     href={photo.previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open ${photo.title} in a new tab`}
+                    aria-label={`Open photo: ${photo.title}`}
                     className="group block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <img
@@ -237,20 +206,17 @@ export function HomeSections({ site }: HomeSectionsProps) {
                       className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
                     />
                   </a>
-                  <div className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-2">
-                    <span className="min-w-0 truncate text-xs font-medium">{photo.title}</span>
-                    <a
-                      href={photo.downloadUrl}
-                      download
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Download ${photo.title}`}
-                      title={`Download ${photo.title}`}
-                      className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Download aria-hidden="true" className="size-4 text-accent" strokeWidth={1.8} />
-                    </a>
-                  </div>
+                  <a
+                    href={photo.downloadUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Download ${photo.title}`}
+                    title={`Download ${photo.title}`}
+                    className="absolute top-2 right-2 grid size-11 place-items-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Download aria-hidden="true" className="size-4 text-accent" strokeWidth={1.8} />
+                  </a>
                 </li>
               ))}
             </ul>
