@@ -29,10 +29,14 @@ export function HeroImageStack({ images }: HeroImageStackProps) {
   return (
     <div className="group relative mx-auto aspect-[3/4] w-[clamp(11rem,52vw,14rem)] animate-rise [animation-delay:140ms] md:mr-0 md:ml-auto md:w-[92%]">
       {resolved.map((image, index) => (
-        <figure
+        <a
           key={`${image.src}-${index}`}
+          href={image.src}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open image: ${image.alt}`}
           className={clsx(
-            "absolute inset-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_22px_48px_-22px_rgb(0_0_0/0.45)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] dark:shadow-[0_22px_48px_-18px_rgb(0_0_0/0.85)]",
+            "absolute inset-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_22px_48px_-22px_rgb(0_0_0/0.45)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-[0_22px_48px_-18px_rgb(0_0_0/0.85)]",
             CARD_POSITIONS[index],
           )}
         >
@@ -47,7 +51,7 @@ export function HeroImageStack({ images }: HeroImageStackProps) {
             loading={index === 0 ? "eager" : "lazy"}
             className="pointer-events-none h-full w-full select-none object-cover"
           />
-        </figure>
+        </a>
       ))}
     </div>
   );

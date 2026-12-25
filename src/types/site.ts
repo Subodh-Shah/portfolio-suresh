@@ -28,10 +28,18 @@ export interface SiteContent {
   location: string;
   intro: string;
   email?: string;
+  /** Public Firebase Storage URL, B2 key, or local path for the profile photo. */
+  profilePhotoKey?: string;
   /** Backblaze B2 object key for the CV, or a local placeholder path. */
   resumeKey?: string;
   socials: SocialLink[];
   images: HeroImage[];
   experience: ExperienceEntry[];
   footerNote?: string;
+}
+
+/** Saved site content plus audit metadata from Firestore's site/public doc. */
+export interface SavedSite {
+  site: SiteContent;
+  updatedAt: Date | null;
 }

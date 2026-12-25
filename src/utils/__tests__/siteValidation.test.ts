@@ -1,0 +1,310 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  MAX_HERO_IMAGES,
+  MAX_SOCIAL_LINKS,
+  buildExperienceEntry,
+  isBlank,
+  isHttpUrl,
+  isMediaReference,
+  parseLines,
+  parseTags,
+  validateBioForm,
+  validateExperienceForm,
+  validateImages,
+  validateSiteContent,
+  validateSocials,
+} from "../siteValidation";
+
+const VALID_BIO = {
+  name: "Suresh",
+  role: "Engineer",
+  location: "Nepal",
+  intro: "Hello",
+  email: "",
+  profilePhotoKey: "",
+  resumeKey: "",
+  footerNote: "",
+};
+
+const VALID_EXPERIENCE = {
+  role: "Engineer",
+  organization: "Org",
+  organizationUrl: "",
+  location: "",
+  start: "2024",
+  end: "Present",
+  summary: "",
+  highlights: "",
+  tags: "",
+};
+
+describe("string helpers", () => {
+  it("isBlank treats whitespace-only strings as blank", () => {
+    expect(isBlank("")).toBe(true);
+    expect(isBlank("   ")).toBe(true);
+    expect(isBlank(null)).toBe(true);
+    expect(isBlank(undefined)).toBe(true);
+    expect(isBlank("x")).toBe(false);
+  });
+
+  it("isHttpUrl accepts only absolute http(s) URLs", () => {
+    expect(isHttpUrl("https://example.com")).toBe(true);
+    expect(isHttpUrl("http://example.com/a?b=c#d")).toBe(true);
+    expect(isHttpUrl("ftp://example.com")).toBe(false);
+    expect(isHttpUrl("//example.com")).toBe(false);
+    expect(isHttpUrl("example.com")).toBe(false);
+    expect(isHttpUrl("")).toBe(false);
+    expect(isHttpUrl("https://exa mple.com")).toBe(false);
+  });
+
+  it("isMediaReference accepts safe references and rejects URI schemes", () => {
+    expect(isMediaReference("images/portrait.webp")).toBe(true);
+    expect(isMediaReference("/placeholders/portrait-1.svg")).toBe(true);
+    expect(isMediaReference("https://cdn.example.com/a.png")).toBe(true);
+    expect(isMediaReference("//cdn.example.com/a.png")).toBe(true);
+    expect(isMediaReference("data:image/webp;base64,AAAA")).toBe(true);
+    expect(isMediaReference("javascript:alert(1)")).toBe(false);
+    expect(isMediaReference("mailto:hi@example.com")).toBe(false);
+    expect(isMediaReference("")).toBe(false);
+    expect(isMediaReference("images/port\nrait.webp")).toBe(false);
+    expect(isMediaReference("x".repeat(501))).toBe(false);
+  });
+
+  it("parseLines splits on newlines and drops blanks", () => {
+    expect(parseLines("a\n\n b \r\nc")).toEqual(["a", "b", "c"]);
+    expect(parseLines("")).toEqual([]);
+  });
+
+  it("parseTags splits on commas or newlines and dedupes", () => {
+    expect(parseTags("ts, react, , ts\nnode")).toEqual([
+      "ts",
+      "react",
+      "node",
+    ]);
+    expect(parseTags("")).toEqual([]);
+  });
+});
+
+describe("validateBioForm", () => {
+  it("passes for valid values", () => {
+    expect(validateBioForm(VALID_BIO)).toEqual({});
+  });
+
+  it("requires name, role, and intro", () => {
+    expect(validateBioForm({ ...VALID_BIO, name: " " })).toEqual({
+      name: "Name is required.",
+    });
+    expect(validateBioForm({ ...VALID_BIO, role: "" }).role).toBe(
+      "Role is required.",
+    );
+    expect(validateBioForm({ ...VALID_BIO, intro: " " }).intro).toBe(
+      "Intro is required.",
+    );
+  });
+
+  it("caps field lengths", () => {
+    const errors = validateBioForm({ ...VALID_BIO, name: "x".repeat(81) });
+    expect(errors.name).toBe("Name must be 80 characters or fewer.");
+    expect(
+      validateBioForm({ ...VALID_BIO, footerNote: "x".repeat(161) }).footerNote,
+    ).toBe("Footer note must be 160 characters or fewer.");
+  });
+
+  it("validates the email format", () => {
+    expect(
+      validateBioForm({ ...VALID_BIO, email: "not-an-email" }).email,
+    ).toBe("Email must be a valid email address.");
+    expect(validateBioForm({ ...VALID_BIO, email: "hi@example.com" }).email).toBeUndefined();
+  });
+
+  it("rejects unsafe resume keys but accepts media references", () => {
+    expect(
+      validateBioForm({ ...VALID_BIO, resumeKey: "javascript:alert(1)" })
+        .resumeKey,
+    ).toBe(
+      "Resume key must be a B2 object key, a root-relative path, or an https URL.",
+    );
+    expect(
+      validateBioForm({ ...VALID_BIO, resumeKey: "cv/suresh-cv.pdf" })
+        .resumeKey,
+    ).toBeUndefined();
+  });
+});
+
+describe("validateSocials", () => {
+  it("requires labels and http(s) URLs and skips blank rows", () => {
+    const errors = validateSocials([
+      { label: "GitHub", href: "https://github.com/x" },
+      { label: "", href: "" },
+      { label: "X", href: "javascript:alert(1)" },
+      { label: "", href: "https://x.com" },
+    ]);
+    expect(errors).toEqual({
+      "social-2-href": "Enter a full URL starting with http:// or https://.",
+      "social-3-label": "Label is required.",
+    });
+  });
+
+  it("caps the number of social links", () => {
+    const rows = Array.from({ length: MAX_SOCIAL_LINKS + 1 }, () => ({
+      label: "L",
+      href: "https://x.com",
+    }));
+    expect(validateSocials(rows).socials).toBe(
+      `Add at most ${MAX_SOCIAL_LINKS} social links.`,
+    );
+  });
+});
+
+describe("validateImages", () => {
+  it("requires keys and alt text and skips blank rows", () => {
+    const errors = validateImages([
+      { key: "images/a.webp", alt: "A" },
+      { key: "", alt: "B" },
+      { key: "images/c.webp", alt: "" },
+    ]);
+    expect(errors).toEqual({
+      "image-1-key": "Image key is required.",
+      "image-2-alt": "Alt text is required.",
+    });
+  });
+
+  it("rejects unsafe image keys", () => {
+    const errors = validateImages([{ key: "javascript:alert(1)", alt: "A" }]);
+    expect(errors["image-0-key"]).toBe(
+      "Image key must be a B2 object key, a root-relative path, or an https URL.",
+    );
+  });
+
+  it("caps the number of hero images", () => {
+    const rows = Array.from({ length: MAX_HERO_IMAGES + 1 }, () => ({
+      key: "images/a.webp",
+      alt: "A",
+    }));
+    expect(validateImages(rows).images).toBe(
+      `Add at most ${MAX_HERO_IMAGES} hero images.`,
+    );
+  });
+});
+
+describe("validateExperienceForm", () => {
+  it("requires role, organization, start, and end", () => {
+    const errors = validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      role: "",
+      organization: "",
+      start: "",
+      end: "",
+    });
+    expect(errors.role).toBe("Role is required.");
+    expect(errors.organization).toBe("Organization is required.");
+    expect(errors.start).toBe("Start is required.");
+    expect(errors.end).toBe("End is required.");
+  });
+
+  it("requires http(s) organization URLs", () => {
+    const errors = validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      organizationUrl: "ftp://example.com",
+    });
+    expect(errors.organizationUrl).toBe(
+      "Enter a full URL starting with http:// or https://.",
+    );
+  });
+
+  it("caps highlight and tag counts and lengths", () => {
+    const many = Array.from({ length: 13 }, () => "h").join("\n");
+    const long = "x".repeat(301);
+    const manyTags = Array.from({ length: 21 }, (_, i) => `t${i}`).join(",");
+    const longTag = "x".repeat(41);
+
+    expect(
+      validateExperienceForm({ ...VALID_EXPERIENCE, highlights: many })
+        .highlights,
+    ).toBe("Add at most 12 highlights.");
+    expect(
+      validateExperienceForm({ ...VALID_EXPERIENCE, highlights: long })
+        .highlights,
+    ).toBe("Each highlight must be 300 characters or fewer.");
+    expect(
+      validateExperienceForm({ ...VALID_EXPERIENCE, tags: manyTags }).tags,
+    ).toBe("Add at most 20 tags.");
+    expect(
+      validateExperienceForm({ ...VALID_EXPERIENCE, tags: longTag }).tags,
+    ).toBe("Each tag must be 40 characters or fewer.");
+  });
+});
+
+describe("buildExperienceEntry", () => {
+  it("builds trimmed entries and drops blank optionals", () => {
+    const entry = buildExperienceEntry(
+      {
+        role: " Engineer ",
+        organization: " Org ",
+        organizationUrl: "  ",
+        location: " Remote ",
+        start: " 2024 ",
+        end: " Present ",
+        summary: " Does things ",
+        highlights: "a\n\nb\n",
+        tags: "ts, react, , ts",
+      },
+      "exp-1",
+    );
+    expect(entry).toEqual({
+      id: "exp-1",
+      role: "Engineer",
+      organization: "Org",
+      location: "Remote",
+      start: "2024",
+      end: "Present",
+      summary: "Does things",
+      highlights: ["a", "b"],
+      tags: ["ts", "react"],
+    });
+  });
+});
+
+describe("validateSiteContent", () => {
+  it("aggregates prefixed errors and flags duplicate ids", () => {
+    const errors = validateSiteContent({
+      name: "",
+      role: "R",
+      location: "",
+      intro: "I",
+      socials: [],
+      images: [],
+      experience: [
+        { id: "dup", role: "", organization: "O", start: "1", end: "2" },
+        { id: "dup", role: "A", organization: "O", start: "1", end: "2" },
+      ],
+    });
+    expect(errors["bio-name"]).toBe("Name is required.");
+    expect(errors["entry-0-role"]).toBe("Role is required.");
+    expect(errors["entry-1-id"]).toBe("Experience ids must be unique.");
+  });
+
+  it("passes for valid content", () => {
+    const errors = validateSiteContent({
+      name: "Suresh",
+      role: "Engineer",
+      location: "Nepal",
+      intro: "Hello",
+      email: "hi@example.com",
+      socials: [{ label: "GitHub", href: "https://github.com/x" }],
+      images: [{ key: "images/a.webp", alt: "A" }],
+      experience: [
+        {
+          id: "e1",
+          role: "A",
+          organization: "O",
+          start: "1",
+          end: "2",
+          tags: ["ts"],
+        },
+      ],
+    });
+    expect(errors).toEqual({});
+  });
+});

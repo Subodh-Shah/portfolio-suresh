@@ -16,24 +16,24 @@ with a bio hero, experience section, and Backblaze B2-hosted media.
 
 ## Scope (CMS — PS-002)
 
-- Firebase Auth (email/password) + Firestore only; no custom server, no Firebase Storage.
+- Firebase Auth (email/password) + Firestore + Firebase Storage; no custom server.
 - Admin area at `/admin` (lazy-loaded so the public bundle does not include admin code).
-- Protected editing for Bio/contact basics, hero images (B2 keys + alt), social links,
-  resume key, and experience entries (add/edit/delete/reorder).
+- Protected editing for Bio/contact basics, uploaded profile/CV/hero media, social links,
+  and experience entries (add/edit/delete/reorder).
 - Content stored in one Firestore document, `site/public`; public site fetches it at runtime,
-  with loading/error/empty states and starter placeholder content when no document exists yet.
+  with loading/error states and the bundled starter content as fallback until the first save.
 - Admin membership via `admins/{uid}` documents created manually (never client-writable);
   Firestore Security Rules enforce public read and admin-only writes.
 - Emulator-first local setup (`VITE_USE_FIREBASE_EMULATORS=true` in `.env.development`),
   a local seed script, and rules + unit tests.
-- Media (images, CV) stays in Backblaze B2 via `VITE_MEDIA_BASE_URL`.
+- Existing B2 object keys remain supported; new admin uploads use Firebase Storage.
 
 ## Branch & PR Tracking
 
 | Task ID | Description | Assigned agent | Branch | Source → Target | PR status | Review status | Test verification | Merge status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-001-site-prototype` | `feature/ps-001-site-prototype → develop` | Local PR description recorded below (no remote attached) | Approved with minor fixes — all findings applied and re-verified 2026-12-24 | Pass: typecheck, lint, build, responsive screenshots at 320/390/768/1440px light + dark (no test runner in prototype) | Merged — squash merge into `develop` on 2026-12-24; feature branch deleted |
-| PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for bio/images/socials/resume/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → develop` | In progress — branch created 2026-12-24 | Pending | Pending | In progress |
+| PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for bio/images/socials/resume/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → develop` | Ready for PR — remote `origin` configured | Approved; CV download metadata finding fixed; MIME metadata limitation documented | Pass: typecheck, lint, 52 unit tests, 13 Firestore/Storage rules tests, build; emulator upload flow verified | Pending PR |
 
 ## PR — PS-001
 
@@ -96,9 +96,23 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 - Placeholder assets under `public/placeholders/` are used only until real B2 object keys are supplied.
 - No animation library; CSS transitions/keyframes respect `prefers-reduced-motion`.
 - No automated test runner in the prototype scope; verification is via typecheck, lint, production build, and responsive visual checks. A test setup can be added with the test branch convention when functionality warrants it.
-- No Git remote is attached yet, so the PR description and evidence are tracked here until a remote host is configured.
+- `origin` is `git@github.com:Subodh-Shah/portfolio-suresh.git`; PS-002 is being prepared for a feature-branch PR into `develop`.
 
 ## Integration Log
+
+### PS-002 File Storage Decision
+
+- Use Firebase Storage for files selected in `/admin`. The Firebase client SDK uploads
+  directly after authentication, so no custom signing service or backend is needed.
+- Store Storage download URLs in `resumeKey`, `images[].key`, and the profile-photo
+  field; keep accepting B2 object keys and public URLs so existing content remains
+  resolvable by `mediaUrl()`.
+- Storage rules will permit reads for portfolio media and writes only for authenticated
+  users whose UID has an `admins/{uid}` Firestore membership document. Enforce per-type
+  MIME and size limits in rules and repeat them in the client for clear feedback.
+- This adds Firebase Storage as a project service and may require enabling billing for
+  the Firebase project. Base64 in Firestore is rejected because the 1 MiB document limit
+  makes CV PDFs and multiple photos fragile and expensive to update.
 
 | Date | Task | Event | Details |
 | --- | --- | --- | --- |
@@ -106,3 +120,6 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 | 2026-12-24 | PS-001 | Review completed | Independent reviewer: approve with minor fixes (no blockers) |
 | 2026-12-24 | PS-001 | Fixes verified | Review findings applied; typecheck, lint, build, and responsive checks pass |
 | 2026-12-24 | PS-001 | Squash merged | `feature/ps-001-site-prototype` → `develop`; temporary branch deleted; awaiting prototype acceptance before `release/v0.1.0` |
+| 2026-12-25 | PS-002 | Phase 0 stabilized | Fixed validation limit exports and baseline type/lint issues; storage decision recorded as Firebase Storage; unit tests, typecheck, and lint pass |
+| 2026-12-25 | PS-002 | Storage and upload implementation | Firebase Storage emulator/rules/helper added; admin local uploads work for profile photo, PDF CV, and hero images; public site displays saved media URLs |
+| 2026-12-25 | PS-002 | Verification and review | Typecheck, lint, build, 52 unit tests, 13 Firestore/Storage rules tests pass; independent review approved after CV attachment metadata fix; local emulator upload flow verified |

@@ -39,4 +39,11 @@ export default tseslint.config(
       "prefer-const": "error",
     },
   },
+  {
+    // CLI scripts print progress output by design.
+    files: ["scripts/**/*.mjs"],
+    rules: {
+      "no-console": "off",
+    },
+  },
 );

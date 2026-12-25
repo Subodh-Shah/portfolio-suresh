@@ -19,7 +19,13 @@ export function Hero({ site }: HeroProps) {
     .join(" ");
   const email = site.email?.trim() ?? "";
   const resumeUrl = mediaUrl(site.resumeKey);
-  const hasImages = site.images.some((image) => mediaUrl(image.key) !== null);
+  const portfolioImages = site.profilePhotoKey
+    ? [
+        { key: site.profilePhotoKey, alt: `Portrait of ${site.name}` },
+        ...site.images,
+      ]
+    : site.images;
+  const hasImages = portfolioImages.some((image) => mediaUrl(image.key) !== null);
   const hasActions = email !== "" || resumeUrl !== null;
   const hasSocials = site.socials.length > 0;
 
@@ -113,7 +119,7 @@ export function Hero({ site }: HeroProps) {
           )}
         </div>
 
-        {hasImages && <HeroImageStack images={site.images} />}
+        {hasImages && <HeroImageStack images={portfolioImages} />}
       </div>
     </section>
   );

@@ -1,188 +1,183 @@
 # portfolio-suresh
 
-A small, fast, single-page portfolio for Suresh: black-and-white design,
-light/dark mode, responsive from 320px up, with a bio hero, experience list,
-and Backblaze B2-hosted media.
-
-> **Prototype status:** content in `src/content/site.ts` and assets in
-> `public/placeholders/` are placeholders for design review. Replace the
-> placeholder content, swap the local `/placeholders/...` paths for relative
-> B2 object keys, and set `VITE_MEDIA_BASE_URL` before launch.
+A responsive, monochrome portfolio and private editing area for Suresh. The public
+site reads its content from Firestore. An authorized family member can manage the
+bio, work images, social links, experience, profile photo, and CV at `/admin`.
+Local file uploads use Firebase Storage; existing Backblaze B2 media keys remain
+supported.
 
 ## Stack
 
-| Layer | Choice | Notes |
-| --- | --- | --- |
-| UI | React 19, TypeScript, Vite 8 | Strict TS, no router or backend |
-| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) | Monochrome tokens, class-based dark mode |
-| Fonts | `@fontsource-variable/inter`, `@fontsource-variable/source-serif-4` | Self-hosted Latin variable woff2, `font-display: swap` |
-| Icons | `lucide-react` | Named imports only; tree-shaken to a handful of icons |
-| Utility | `clsx` | Conditional class names |
-| Motion | CSS transitions/keyframes only | Respects `prefers-reduced-motion` |
+- React 19, TypeScript, Vite 8, and Tailwind CSS 4
+- Firebase Authentication (email/password), Cloud Firestore, and Cloud Storage
+- Inter Variable and Source Serif 4 Variable, self-hosted via Fontsource
+- Vitest for unit tests and Firestore rules tests
 
-No animation library, UI kit, carousel, state library, or backend runtime is
-included. Production build: **~7 KB gzipped app JS**, ~68 KB React vendor JS,
-~6 KB CSS, and two font files.
+The public entry point lazy-loads the admin area. The design supports light and
+dark themes, keyboard navigation, reduced motion, and narrow screens from 320px.
 
-## Getting started
+## Local development
 
-Requires **Node 26** (see `.nvmrc`).
+Requires Node 26 (see `.nvmrc`). Install dependencies:
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+```
+
+Development defaults to the local Firebase emulators using the demo project ID
+`demo-portfolio-suresh`. The committed `.env.development` enables emulator mode;
+it does not contain production credentials.
+
+```bash
+npm run emulators       # Auth :9099, Firestore :8080, Storage :9199, UI :4000
+npm run seed:emulator   # in another terminal; creates a local admin and starter content
+npm run dev             # http://localhost:5173
+```
+
+The seed script creates `admin@example.com` with password `portfolio123` by
+default, adds its `admins/{uid}` membership, and resets `site/public` to the
+starter content. These credentials are for the local emulator only. To override
+them, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` when running the seed
+command. The script writes through the emulator owner bypass, so rerunning it
+replaces edits to the seeded public document.
+
+Use the Emulator UI at `http://127.0.0.1:4000` to inspect local Auth and
+Firestore data. Emulator data is separate from production data.
+
+## Firebase project setup
+
+For a deployed site, create a Firebase project and register a Web app. Enable
+Email/Password sign-in in Authentication, create the Firestore database, and
+enable Firebase Storage. Set up Storage billing if the Firebase console
+requires it. Deploy the Firestore and Storage security rules from this repo
+before using the CMS.
+
+Copy `.env.example` to `.env.local` and fill in the public Web app settings from
+Firebase Console → Project settings → Your apps:
+
+```dotenv
+VITE_USE_FIREBASE_EMULATORS=false
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project
+VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+VITE_MEDIA_BASE_URL=
+```
+
+The `VITE_FIREBASE_*` values are Firebase Web app identifiers delivered to the
+browser; they are not service credentials. Never put a service account key,
+Admin SDK credential, or Backblaze application key in a `VITE_` variable or in
+the repository. Production config must come from the deployment host's
+environment or a gitignored `.env.local`. Production builds force emulator mode
+off. Local development continues to use emulators unless a gitignored
+`.env.development.local` explicitly sets `VITE_USE_FIREBASE_EMULATORS=false`.
+
+### Grant admin access
+
+Admin membership is managed out of band; the app cannot grant itself access.
+After the user signs in once, find that user's UID in Firebase Authentication
+and create a Firestore document with this exact path and data:
+
+```text
+admins/{uid}
+  role: "admin"
+```
+
+The rules allow a signed-in user to read only their own membership record and
+deny all client writes to `admins`. The public site can read `site/public`; only
+members with the admin role can write it. Do not give CMS users project-owner
+credentials.
+
+## Media and uploads
+
+In `/admin`, select a local profile photo, CV PDF, or work image. The browser
+uploads the file to Firebase Storage and saves its resulting URL in the site
+content. Storage objects are publicly readable so portfolio visitors can view
+and download them. Create, replace, and delete operations require an
+authenticated user whose `admins/{uid}` Firestore document has `role: "admin"`.
+The rules allow JPEG, PNG, WebP, or AVIF profile/work images up to 10 MiB, and
+PDF resumes up to 20 MiB. Other paths and file types are denied. The client
+repeats the type and size checks to give immediate feedback.
+The rules check uploaded MIME metadata rather than inspecting file bytes.
+Newly uploaded CVs use attachment metadata so the public CV button downloads
+the PDF. Removing a file from the portfolio clears its content reference; it
+does not delete the Storage object.
+
+The Storage emulator runs at `127.0.0.1:9199` with the other local emulators.
+`npm run test:rules` starts Firestore and Storage emulators and runs both the
+Firestore and Storage rules suites.
+
+Existing content can continue to reference public Backblaze B2 object keys.
+Set `VITE_MEDIA_BASE_URL` to the public bucket base URL (or CDN/custom domain),
+without a trailing slash. For example:
+
+```dotenv
+VITE_MEDIA_BASE_URL=https://f000.backblazeb2.com/file/portfolio-suresh-media
+```
+
+Use relative keys such as `images/portrait.webp` or `cv/suresh-cv.pdf` for B2
+media. This base URL is public by design; never expose B2 credentials. Root
+relative paths can be used for bundled local assets. The CV is offered as a
+download from the public portfolio, and public image links can be opened for
+viewing or saving.
+
+## Commands
+
+```bash
 npm run typecheck
 npm run lint
+npm run test:unit
+npm run test:rules
 npm run build
 npm run preview
 ```
 
-## Editing content
+`test:rules` starts the Firestore and Storage emulators for its test run. The
+`emulators` script starts Auth, Firestore, and Storage for interactive local
+development.
 
-Everything the page renders comes from [`src/content/site.ts`](src/content/site.ts):
-
-- `name`, `role`, `location` — header brand, hero greeting and role line.
-- `intro` — hero bio paragraph.
-- `email` — shows the “Get in touch” button (mailto).
-- `resumeKey` — shows “Download CV” and the footer “resume” link.
-- `socials` — links under the hero actions and in the footer.
-- `images` — up to three hero images, front card first; each has `key` + `alt`.
-- `experience` — entries rendered in order (role, organization, dates, summary,
-  highlights, tags). Empty list shows a quiet empty state.
-- `footerNote` — short tagline beside the name in the footer.
-
-Missing fields are hidden rather than invented, and empty values fall back to
-neutral labels ("hi there.", "Portfolio", no date separator). The document
-title and meta description are derived from `name`, `role`, and `intro`.
-
-## Backblaze B2 media
-
-Images and the CV are loaded straight from a **public** Backblaze B2 bucket
-(or a CDN/custom domain in front of it). The client only knows the public
-base URL; Backblaze application keys must never be placed in any `VITE_`
-variable or committed to the repo.
-
-1. Create a bucket (e.g. `portfolio-suresh-media`) and make it public.
-2. Upload files using relative keys, for example:
-   - `images/portrait-1.webp`
-   - `images/portrait-2.webp`
-   - `cv/suresh-cv.pdf`
-3. Copy `.env.example` to `.env.local` and set:
-
-   ```bash
-   VITE_MEDIA_BASE_URL=https://f000.backblazeb2.com/file/portfolio-suresh-media
-   # or your CDN / custom domain, e.g. https://media.example.com
-   ```
-
-4. In `src/content/site.ts`, use relative keys instead of local placeholders:
-
-   ```ts
-   resumeKey: "cv/suresh-cv.pdf",
-   images: [
-     { key: "images/portrait-1.webp", alt: "Suresh speaking at a meetup" },
-     { key: "images/portrait-2.webp", alt: "Suresh at his desk" },
-   ],
-   ```
-
-### How keys resolve
-
-`src/utils/media.ts` resolves media in this order:
-
-- `http(s)://…`, `//…`, `data:…`, or `/…` → used as-is (local placeholders).
-- Relative keys → `${VITE_MEDIA_BASE_URL}/${encodeURIComponent path}`.
-- Empty key, or a relative key with no base URL configured → `null`, so the
-  element is hidden rather than rendered broken.
-
-### B2 notes
-
-- Direct `<img>` and link/PDF downloads work without special headers. If you
-  later fetch media via JS/CSS, add a bucket CORS rule allowing `GET`/`HEAD`
-  from your site origin.
-- Recommended cache headers: immutable long cache (`public, max-age=31536000,
-  immutable`) for versioned images, shorter cache for the CV so updates show.
-- Serving through Cloudflare (Bandwidth Alliance) or Backblaze CDN is optional
-  and works by pointing `VITE_MEDIA_BASE_URL` at that domain.
-- Keep filenames URL-safe (lowercase, hyphens) so keys need no escaping.
-
-## Design system
-
-- **Palette:** black / white / zinc grays only; no accent hue. `:root` and
-  `.dark` define `background`, `foreground`, `card`, `muted`,
-  `muted-foreground`, `border`, `accent`, and `ring`.
-- **Typography:** Inter Variable for UI/body; Source Serif 4 Variable, bold and
-  lowercase, for the greeting and section headings.
-- **Container:** max width 58rem, 20px inline padding on mobile, 24px from
-  `sm` (640px) upward.
-- **Light/dark:** follows system by default. The inline script in `index.html`
-  applies the stored choice before first paint to avoid a flash; the header
-  toggle saves an explicit `light`/`dark` choice in `localStorage` under
-  `theme` and syncs across tabs.
-- **Motion:** short fade/translate rise on hero content via CSS only; all
-  transitions collapse under `prefers-reduced-motion: reduce`.
-
-## Responsive behavior
-
-| Area | Mobile (<768px) | Tablet / Desktop (≥768px) |
-| --- | --- | --- |
-| Header | First name + `bio` / `experience` links + theme toggle on one row | Same, with wider hit targets/spacing |
-| Hero | Text block first, image stack centered below (`clamp` width) | Two columns: text left, image stack right; cards fan slightly on hover |
-| Experience | Date/location inline above role; full-width details | Fixed date column + details column |
-| Footer | Stacked brand, link groups, bottom row | Brand left, link columns right, bottom row split |
-
-Breakpoints used: Tailwind defaults `sm` 640px, `md` 768px. Tested at 320px,
-390px, 768px, and 1440px in light and dark themes. The page never scrolls
-horizontally (`overflow-x-clip` protects the rotated image stack).
-
-## Accessibility
-
-- Semantic landmarks (`header`, `nav`, `main`, `section`, `footer`), one `h1`,
-  ordered `h2`/`h3` headings, skip-to-content link.
-- Keyboard-visible focus rings on all controls; theme toggle has an
-  accessible label; active nav link uses `aria-current`.
-- Hero images carry content-controlled `alt` text; decorative bullets/emoji
-  are `aria-hidden`.
-- Body and muted text meet WCAG AA contrast in both themes; primary controls
-  (buttons, header links, theme toggle, footer links) are 40–44px tall, while
-  inline text links stay compact.
-- Decorative emoji and bullet markers are hidden from assistive tech; links
-  that open a new tab announce it to screen readers and external links show an
-  arrow icon.
-
-## Project structure
-
-```
-public/
-  favicon.svg
-  placeholders/        # prototype-only art + CV PDF (delete before launch)
-src/
-  App.tsx              # page composition + document metadata
-  main.tsx             # React entry
-  index.css            # Tailwind import, tokens, fonts, base styles
-  content/site.ts      # all editable content
-  types/site.ts        # content interfaces
-  utils/media.ts       # Backblaze B2 key → URL resolver
-  hooks/
-    useTheme.ts        # light/dark state + persistence
-    useActiveSection.ts# nav highlight via IntersectionObserver
-  components/
-    Header.tsx
-    ThemeToggle.tsx
-    Hero.tsx
-    HeroImageStack.tsx
-    ExperienceSection.tsx
-    Footer.tsx
-```
+The latest production build's initial public entry is 30.03 kB (9.92 kB gzip).
+The admin chunk is lazy-loaded at 161.69 kB (47.29 kB gzip); React is 217.54 kB
+(68.02 kB gzip). The Firebase-backed public content service is deferred until
+content loads and is 503.91 kB (153.82 kB gzip), which triggers Vite's chunk
+warning. CSS is 34.28 kB (7.58 kB gzip).
 
 ## Deployment
 
-`npm run build` emits a static site in `dist/` — deploy it to any static host
-at a domain root (Netlify, Cloudflare Pages, GitHub Pages with a custom
-domain, B2 + CDN, etc.). The app assumes root deployment; if you must host it
-under a subpath, set Vite's `base` in `vite.config.ts` and switch the
-root-relative `/favicon.svg` and `/placeholders/...` paths to your base URL.
+Build with `npm run build` and deploy `dist/` to a static host. Configure the
+host with the Firebase Web app environment values and `VITE_USE_FIREBASE_EMULATORS=false`.
+The host must serve the SPA entry point for direct navigation to `/admin` and
+its nested routes. For Firebase Hosting, add a rewrite before deployment:
 
-## Workflow
+```json
+{
+  "hosting": {
+    "public": "dist",
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}
+```
 
-Branching, PR, review, commit, and release rules are tracked in
-[`PLAN.md`](./PLAN.md). `main` is production-ready only; `develop` integrates
-reviewed work.
+For Netlify, add `public/_redirects` containing `/* /index.html 200`; for
+Cloudflare Pages, configure an SPA fallback to `/index.html`.
+
+## Project structure
+
+```text
+src/
+  admin/       Admin login, workspace, and content editors
+  components/  Public portfolio sections and status states
+  config/      Firebase app and Auth setup
+  content/     Starter public content
+  hooks/       Async state, mutations, and auth
+  services/    Firestore access and content cache
+  utils/       Content normalization, validation, media URLs, and errors
+firebase.json
+firestore.rules
+firestore.indexes.json
+storage.rules
+```
+
+Branch, review, and integration tracking lives in [`PLAN.md`](./PLAN.md).

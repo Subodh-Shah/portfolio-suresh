@@ -83,13 +83,25 @@ export function Footer({ site }: FooterProps) {
           <p>
             © {year} {displayName}
           </p>
-          <a
-            href="#bio"
-            className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"
-          >
-            back to top
-            <ArrowUp aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-          </a>
+          <div className="flex items-center gap-5">
+            <a
+              href="/admin"
+              className="inline-flex min-h-10 items-center rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              admin
+            </a>
+            <a
+              href="#bio"
+              className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"
+            >
+              back to top
+              <ArrowUp
+                aria-hidden="true"
+                className="size-3.5"
+                strokeWidth={1.75}
+              />
+            </a>
+          </div>
         </div>
       </div>
     </footer>

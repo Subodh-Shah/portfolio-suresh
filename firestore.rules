@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Portfolio security model:
+//
+//   site/public   — one document holding all portfolio content.
+//                   World-readable; writable only by verified admins.
+//   admins/{uid}  — admin membership records, created out-of-band (Firebase
+//                   console or the local seed script). Clients can read only
+//                   their own record (used for the /admin authorization
+//                   check) and can never create, modify, or delete them.
+//
+// Everything else is denied by default.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Portfolio content.
+    match /site/public {
+      // Public site reads a single document — no list access.
+      allow get: if true;
+      allow list: if false;
+
+      // Only admins may publish, and every write must stamp updatedAt with
+      // the server time (defense against stale/offline overwrites).
+      allow create, update: if isAdmin()
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Admin membership.
+    match /admins/{uid} {
+      // A signed-in user may read only their own record; missing records
+      // surface as permission-denied, which the app treats as "not an admin".
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if false;
+
+      // Membership changes go through the Firebase console only.
+      allow write: if false;
+    }
+
+    // Catch-all deny: the app uses no other collections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,48 +1,43 @@
-import { useEffect } from "react";
+import { LoaderCircle } from "lucide-react";
+import { lazy, Suspense } from "react";
 
-import { site } from "./content/site";
-import { ExperienceSection } from "./components/ExperienceSection";
-import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
-import { Hero } from "./components/Hero";
+import { PublicSite } from "./PublicSite";
 
-function useDocumentMeta(): void {
-  useEffect(() => {
-    const name = site.name.trim();
-    const role = site.role.trim();
-    document.title =
-      [name, role].filter(Boolean).join(" — ") || "Portfolio";
+// Code-split the CMS so public visitors never download admin or firebase/auth.
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
-    const description = site.intro.trim();
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="description"]',
-    );
-    if (meta !== null && description !== "") {
-      meta.content = description;
-    }
-  }, []);
+function isAdminRoute(): boolean {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return path === "/admin" || path.startsWith("/admin/");
 }
 
 export default function App() {
-  useDocumentMeta();
+  if (!isAdminRoute()) {
+    return <PublicSite />;
+  }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-foreground"
-      >
-        Skip to content
-      </a>
-
-      <Header name={site.name} />
-
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        <Hero site={site} />
-        <ExperienceSection entries={site.experience} />
-      </main>
-
-      <Footer site={site} />
-    </div>
+    <Suspense
+      fallback={
+        <main
+          id="main-content"
+          className="grid min-h-screen place-items-center px-5"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p className="flex items-center gap-3 text-sm text-muted-foreground">
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-4 animate-spin"
+              strokeWidth={1.75}
+            />
+            Loading admin…
+          </p>
+        </main>
+      }
+    >
+      <AdminApp />
+    </Suspense>
   );
 }

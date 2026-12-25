@@ -7,9 +7,20 @@ dist-ssr/
 coverage/
 
 # Environment files — never commit local configuration or secrets
+# (.env.development / .env.production are committed: emulator switches only,
+# no credentials. .env.local holds the real Firebase web app values.)
 .env
-.env.*
+.env.local
+.env.*.local
 !.env.example
+
+# Firebase emulator data & logs
+.firebase/
+firebase-export/
+firebase-debug.log
+firestore-debug.log
+firestore-debug.log.lock
+ui-debug.log
 
 # Logs
 *.log
