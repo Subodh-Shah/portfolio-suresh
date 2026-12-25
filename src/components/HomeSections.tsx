@@ -147,7 +147,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
             goTo(active + (event.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className={`relative flex w-full min-w-0 flex-none items-center snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [--photo-frame-height:max(16.2rem,calc(90svh_-_16.2rem))] sm:[--photo-frame-height:max(21.6rem,calc(90svh_-_16.2rem))] lg:[--photo-frame-height:clamp(22rem,32vw,30rem)] h-[var(--photo-frame-height)] ${initialPhotosReady ? "" : "invisible"} ${canScroll ? "" : "justify-center"}`}
+        className={`relative flex w-full min-w-0 flex-none items-center snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [--photo-frame-height:max(16.2rem,calc(90svh_-_16.2rem))] sm:[--photo-frame-height:max(21.6rem,calc(90svh_-_16.2rem))] lg:[--photo-frame-height:clamp(22rem,32vw,30rem)] h-[var(--photo-frame-height)] ${initialPhotosReady ? "" : "invisible"} ${canScroll ? "" : "[justify-content:safe_center]"}`}
       >
         {photos.map((photo, index) => {
           const ratio = ratios[photo.key] ?? 4 / 3;
@@ -159,7 +159,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
                 "--photo-width-limit": photos.length === 1 ? "100%" : "80%",
                 "--photo-mobile-width-limit": photos.length === 1 ? "100%" : "88%",
               } as CSSProperties}
-              className={`relative h-full min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-background ${ratios[photo.key] ? "w-[min(var(--photo-mobile-width-limit),calc(var(--photo-frame-height)*var(--photo-ratio)))]" : "w-4/5"} lg:w-[min(var(--photo-width-limit),calc(var(--photo-frame-height)*var(--photo-ratio)))] ${!ratios[photo.key] && !failedPhotos[photo.key] ? "lg:invisible" : ""} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-start lg:snap-end" : "snap-start lg:snap-center"}`}
+              className={`relative h-full min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-background ${ratios[photo.key] ? "w-[min(var(--photo-mobile-width-limit),calc(var(--photo-frame-height)*var(--photo-ratio)))] max-lg:portrait:w-[calc(var(--photo-frame-height)*var(--photo-ratio))]" : "w-4/5"} lg:w-[min(var(--photo-width-limit),calc(var(--photo-frame-height)*var(--photo-ratio)))] ${!ratios[photo.key] && !failedPhotos[photo.key] ? "lg:invisible" : ""} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-start lg:snap-end" : "snap-start lg:snap-center"}`}
             >
               {!ratios[photo.key] && (
                 <div className="absolute inset-0 grid place-items-center text-muted-foreground" role={failedPhotos[photo.key] ? "status" : undefined}>
