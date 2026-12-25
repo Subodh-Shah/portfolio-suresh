@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { HeroImage, SiteContent } from "../types/site";
 import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
@@ -63,8 +63,27 @@ function BrowseAllLink({ href, label }: { href: string; label: string }) {
 function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
+  const [ratios, setRatios] = useState<Record<string, number>>({});
+  const [canScroll, setCanScroll] = useState(photos.length > 1);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (track === null) return;
+    const measure = () => {
+      const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      const width = Array.from(track.children).reduce((total, slide) => total + (slide as HTMLElement).offsetWidth, 0);
+      setCanScroll(width + Math.max(0, track.children.length - 1) * gap > track.clientWidth + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    for (const slide of track.children) observer.observe(slide);
+    measure();
+    return () => observer.disconnect();
+  }, [photos]);
 
   function slidePosition(track: HTMLUListElement, index: number): number {
+    if (index === 0) return 0;
+    if (index === photos.length - 1) return Math.max(0, track.scrollWidth - track.clientWidth);
     const slide = track.children[index];
     if (!(slide instanceof HTMLElement)) return 0;
     const centered = slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
@@ -75,6 +94,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
     const track = trackRef.current;
     if (track === null) return;
     const next = Math.max(0, Math.min(index, photos.length - 1));
+    setActive(next);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     track.scrollTo({ left: slidePosition(track, next), behavior: reducedMotion ? "instant" : "smooth" });
   }
@@ -82,6 +102,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
   function updateActive(): void {
     const track = trackRef.current;
     if (track === null) return;
+    if (track.scrollWidth <= track.clientWidth + 1) return;
     let closest = 0;
     let distance = Infinity;
     photos.forEach((_, index) => {
@@ -108,26 +129,43 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
             goTo(active + (event.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="relative flex flex-none snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-[max(16.2rem,calc(90svh_-_16.2rem))] sm:h-[max(21.6rem,calc(90svh_-_16.2rem))] lg:h-[clamp(22rem,32vw,30rem)]"
+        className={`relative flex flex-none items-center snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [--photo-frame-height:max(16.2rem,calc(90svh_-_16.2rem))] sm:[--photo-frame-height:max(21.6rem,calc(90svh_-_16.2rem))] lg:[--photo-frame-height:clamp(22rem,32vw,30rem)] h-[var(--photo-frame-height)] ${canScroll ? "" : "justify-center"}`}
       >
-        {photos.map((photo, index) => (
-          <li
-            key={photo.key}
-            className={`min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-background ${photos.length === 1 ? "w-full" : "w-[84%] sm:w-[80%]"} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-end" : "snap-center"}`}
-          >
-            <a
-              href={photo.previewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open photo: ${photo.title}`}
-              className="flex h-full w-full items-center justify-center touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        {photos.map((photo, index) => {
+          const ratio = ratios[photo.key] ?? 4 / 3;
+          return (
+            <li
+              key={photo.key}
+              style={{ aspectRatio: ratio, width: `min(${photos.length === 1 ? 100 : 80}%, calc(var(--photo-frame-height) * ${ratio}))` }}
+              className={`relative min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-background ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-end" : "snap-center"}`}
             >
-              <img src={photo.previewUrl} alt={photo.alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
-            </a>
-          </li>
-        ))}
+              <a
+                href={photo.previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open photo: ${photo.title}`}
+                className="absolute inset-0 block touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <img
+                  src={photo.previewUrl}
+                  alt={photo.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-contain"
+                  onLoad={(event) => {
+                    const { naturalWidth, naturalHeight } = event.currentTarget;
+                    if (naturalWidth > 0 && naturalHeight > 0) {
+                      const nextRatio = naturalWidth / naturalHeight;
+                      setRatios((current) => current[photo.key] === nextRatio ? current : { ...current, [photo.key]: nextRatio });
+                    }
+                  }}
+                />
+              </a>
+            </li>
+          );
+        })}
       </ul>
-      {photos.length > 1 && (
+      {canScroll && (
         <div className="mt-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-1" aria-label="Choose a photo">
             {photos.map((photo, index) => (
