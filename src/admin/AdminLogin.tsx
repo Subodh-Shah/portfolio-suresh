@@ -5,8 +5,10 @@ import { isEmulatorMode } from "../config/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { isAppError } from "../utils/firebaseErrors";
 import {
-  emailError,
-  requiredError,
+  LIMITS,
+  MAX_LOGIN_PASSWORD_LENGTH,
+  MIN_LOGIN_PASSWORD_LENGTH,
+  validateLoginForm,
   type FieldErrors,
 } from "../utils/siteValidation";
 import { TextField } from "./components/Fields";
@@ -29,11 +31,7 @@ export function AdminLogin() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (submitting) return;
-    const errors: FieldErrors = {};
-    const emailProblem = emailError("Email", email);
-    const passwordProblem = requiredError("Password", password);
-    if (emailProblem !== null) errors.email = emailProblem;
-    if (passwordProblem !== null) errors.password = passwordProblem;
+    const errors = validateLoginForm(email, password);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       focusFirstInvalidField(formRef.current);
@@ -90,6 +88,7 @@ export function AdminLogin() {
               value={email}
               error={fieldErrors.email}
               disabled={submitting}
+              maxLength={LIMITS.email}
               onChange={(value) => {
                 setEmail(value);
                 if (fieldErrors.email !== undefined) {
@@ -108,6 +107,8 @@ export function AdminLogin() {
               type="password"
               autoComplete="current-password"
               required
+              minLength={MIN_LOGIN_PASSWORD_LENGTH}
+              maxLength={MAX_LOGIN_PASSWORD_LENGTH}
               value={password}
               error={fieldErrors.password}
               disabled={submitting}

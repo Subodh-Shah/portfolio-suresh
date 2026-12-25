@@ -64,6 +64,7 @@ interface CommonFieldProps {
   hint?: string;
   required?: boolean;
   placeholder?: string;
+  minLength?: number;
   maxLength?: number;
   disabled?: boolean;
   className?: string;
@@ -84,6 +85,7 @@ export function TextField({
   hint,
   required,
   placeholder,
+  minLength,
   maxLength,
   disabled,
   className,
@@ -109,6 +111,7 @@ export function TextField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
+          minLength={minLength}
           maxLength={maxLength}
           disabled={disabled}
           autoComplete={autoComplete}

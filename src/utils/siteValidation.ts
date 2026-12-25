@@ -35,6 +35,9 @@ export const LIMITS = {
   tagsPerRole: 20,
 } as const;
 
+export const MIN_LOGIN_PASSWORD_LENGTH = 6;
+export const MAX_LOGIN_PASSWORD_LENGTH = 128;
+
 export interface BioFormValues {
   name: string;
   role: string;
@@ -97,6 +100,23 @@ export function emailError(label: string, value: string): string | null {
 export function optionalEmailError(label: string, value: string): string | null {
   if (isBlank(value)) return null;
   return isValidEmail(value) ? null : `${label} must be a valid email address.`;
+}
+
+/** Validates Firebase email/password sign-in fields without rewriting the password. */
+export function validateLoginForm(email: string, password: string): FieldErrors {
+  const normalizedEmail = email.trim();
+  return compactErrors({
+    email: normalizedEmail.length > LIMITS.email
+      ? `Email must be ${LIMITS.email} characters or fewer.`
+      : emailError("Email", normalizedEmail),
+    password: password.length === 0
+      ? "Password is required."
+      : password.length < MIN_LOGIN_PASSWORD_LENGTH
+        ? `Password must be at least ${MIN_LOGIN_PASSWORD_LENGTH} characters.`
+        : password.length > MAX_LOGIN_PASSWORD_LENGTH
+          ? `Password must be ${MAX_LOGIN_PASSWORD_LENGTH} characters or fewer.`
+          : null,
+  });
 }
 
 export function isHttpUrl(value: string): boolean {

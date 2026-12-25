@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  LIMITS,
+  MAX_LOGIN_PASSWORD_LENGTH,
+  MIN_LOGIN_PASSWORD_LENGTH,
   MAX_SOCIAL_LINKS,
   buildExperienceEntry,
   isBlank,
@@ -15,6 +18,7 @@ import {
   validateBioForm,
   validateExperienceForm,
   validateImages,
+  validateLoginForm,
   validateSiteContent,
   validateSocials,
 } from "../siteValidation";
@@ -99,6 +103,35 @@ describe("string helpers", () => {
       "node",
     ]);
     expect(parseTags("")).toEqual([]);
+  });
+});
+
+describe("validateLoginForm", () => {
+  it("accepts a valid email and preserves the password exactly", () => {
+    expect(validateLoginForm(" admin@example.com ", " ' OR 1=1 -- ")).toEqual({});
+  });
+
+  it("requires a valid email and a non-empty password", () => {
+    expect(validateLoginForm("not-an-email", "")).toEqual({
+      email: "Email must be a valid email address.",
+      password: "Password is required.",
+    });
+  });
+
+  it("rejects passwords shorter than Firebase's minimum", () => {
+    expect(validateLoginForm("admin@example.com", "x".repeat(MIN_LOGIN_PASSWORD_LENGTH - 1)))
+      .toEqual({ password: `Password must be at least ${MIN_LOGIN_PASSWORD_LENGTH} characters.` });
+  });
+
+  it("caps email and password lengths at their Firebase/input limits", () => {
+    const errors = validateLoginForm(
+      `${"a".repeat(LIMITS.email + 1)}@example.com`,
+      "x".repeat(MAX_LOGIN_PASSWORD_LENGTH + 1),
+    );
+    expect(errors).toEqual({
+      email: `Email must be ${LIMITS.email} characters or fewer.`,
+      password: `Password must be ${MAX_LOGIN_PASSWORD_LENGTH} characters or fewer.`,
+    });
   });
 });
 
