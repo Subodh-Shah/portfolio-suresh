@@ -23,6 +23,7 @@ const VALID_BIO = {
   intro: "Hello",
   email: "",
   profilePhotoKey: "",
+  passportPhotoKey: "",
   resumeKey: "",
   footerNote: "",
 };

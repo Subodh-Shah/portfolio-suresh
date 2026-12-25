@@ -57,14 +57,14 @@ export function AdminLogin() {
     >
       <div className="w-full max-w-md">
         <div className="panel p-6 sm:p-8">
-          <p className="font-serif text-3xl font-bold lowercase leading-none tracking-tight">
-            admin<span aria-hidden="true">.</span>
+          <p className="font-serif text-3xl font-bold leading-none tracking-tight">
+            Admin<span aria-hidden="true">.</span>
           </p>
-          <h1 className="mt-7 font-serif text-2xl font-bold lowercase tracking-tight">
-            sign in
+          <h1 className="mt-7 font-serif text-2xl font-bold tracking-tight">
+            Sign in
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Manage the bio, hero images, links, and experience shown on the
+            Manage the profile, records, photos, links, and experience shown on the
             public portfolio.
           </p>
 

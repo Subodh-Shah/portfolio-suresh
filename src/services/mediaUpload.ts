@@ -8,7 +8,7 @@ import {
 import { getFirebaseStorage } from "../config/firebaseStorage";
 import { createAppError, toAppError } from "../utils/firebaseErrors";
 
-export type MediaUploadCategory = "profile" | "resume" | "hero";
+export type MediaUploadCategory = "profile" | "passport" | "resume" | "hero";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_RESUME_BYTES = 20 * 1024 * 1024;
@@ -51,7 +51,9 @@ export function uploadMediaFile(
     file,
     {
       contentType: file.type,
-      ...(category === "resume" ? { contentDisposition: "attachment" } : {}),
+      ...(category === "resume" || category === "passport" || category === "profile"
+        ? { contentDisposition: "attachment" }
+        : {}),
     },
   );
 

@@ -186,6 +186,7 @@ describe("serializeSiteContent", () => {
       ...base,
       email: "hi@example.com",
       profilePhotoKey: "https://storage.example/profile/photo.webp",
+      passportPhotoKey: "https://storage.example/passport/photo.webp",
       resumeKey: "cv/suresh.pdf",
       footerNote: "Note",
       socials: [{ label: "GitHub", href: "https://github.com/x" }],
@@ -207,6 +208,7 @@ describe("serializeSiteContent", () => {
     });
     expect(payload).toMatchObject({
       email: "hi@example.com",
+      passportPhotoKey: "https://storage.example/passport/photo.webp",
       resumeKey: "cv/suresh.pdf",
       footerNote: "Note",
       experience: [
@@ -226,6 +228,7 @@ describe("serializeSiteContent", () => {
     const site = normalizeSiteContent({
       ...base,
       email: "hi@example.com",
+      passportPhotoKey: "https://storage.example/passport/photo.webp",
       socials: [{ label: "GitHub", href: "https://github.com/x" }],
       images: [{ key: "images/a.webp", alt: "A" }],
       experience: [

@@ -101,8 +101,8 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <EditorHeader
           id="images-editor-heading"
-          title="hero images"
-          description="Choose up to three work or portrait images. The first image appears at the front of the portfolio image stack."
+          title="Work and portfolio photos"
+          description="Upload or replace photos shown in the public portfolio. The profile photo is managed separately under Profile and contact."
         />
         <button
           type="button"
@@ -132,7 +132,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
 
         {rows.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
-            No hero images yet. Add up to {MAX_HERO_IMAGES} images to build the
+            No photos yet. Add up to {MAX_HERO_IMAGES} images to build the
             portrait stack.
           </p>
         ) : (

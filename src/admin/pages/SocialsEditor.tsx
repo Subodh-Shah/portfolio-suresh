@@ -97,7 +97,7 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <EditorHeader
           id="socials-editor-heading"
-          title="social links"
+          title="Social links"
           description="Links shown under the hero actions and in the footer. They open in a new tab."
         />
         <button

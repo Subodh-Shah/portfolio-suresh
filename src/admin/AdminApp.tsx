@@ -64,7 +64,7 @@ function CenteredScreen({
             strokeWidth={1.5}
           />
         )}
-        <h1 className="font-serif text-2xl font-bold lowercase tracking-tight">
+        <h1 className="font-serif text-2xl font-bold tracking-tight">
           {title}
         </h1>
         <p
@@ -110,7 +110,7 @@ function AccessDenied() {
   const email = user?.email ?? "this account";
   return (
     <CenteredScreen
-      title="not authorized."
+      title="Not authorized"
       description={`${email} is signed in, but it doesn't have admin access. Ask the project owner to add your user ID under admins/{uid} with role "admin".`}
       icon="alert"
     >
@@ -126,7 +126,7 @@ function AccessError({ error }: { error: AppError | null }) {
   const { recheckAdmin } = useAuth();
   return (
     <CenteredScreen
-      title="couldn't verify access."
+      title="Couldn’t verify access"
       description={
         error?.message ??
         "A network error occurred while checking admin access. Try again."
@@ -179,7 +179,7 @@ export default function AdminApp() {
   if (firebaseSetupMessage !== null) {
     return (
       <CenteredScreen
-        title="admin unavailable."
+        title="Admin unavailable"
         description={firebaseSetupMessage}
         icon="alert"
       >

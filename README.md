@@ -2,9 +2,9 @@
 
 A responsive, monochrome portfolio and private editing area for Suresh. The public
 site reads its content from Firestore. An authorized family member can manage the
-bio, work images, social links, experience, profile photo, and CV at `/admin`.
-Local file uploads use Firebase Storage; existing Backblaze B2 media keys remain
-supported.
+bio, work photos, social links, experience, profile portrait, passport-size
+photo, and CV at `/admin`. Local file uploads use Firebase Storage; existing
+Backblaze B2 media keys remain supported.
 
 ## Stack
 
@@ -92,18 +92,21 @@ credentials.
 
 ## Media and uploads
 
-In `/admin`, select a local profile photo, CV PDF, or work image. The browser
+In `/admin`, select a local profile photo, a separate passport-size photo, a CV
+PDF, or work images. The browser
 uploads the file to Firebase Storage and saves its resulting URL in the site
 content. Storage objects are publicly readable so portfolio visitors can view
 and download them. Create, replace, and delete operations require an
 authenticated user whose `admins/{uid}` Firestore document has `role: "admin"`.
-The rules allow JPEG, PNG, WebP, or AVIF profile/work images up to 10 MiB, and
-PDF resumes up to 20 MiB. Other paths and file types are denied. The client
+The rules allow JPEG, PNG, WebP, or AVIF profile, passport, and work images up
+to 10 MiB, and PDF resumes up to 20 MiB. Other paths and file types are denied. The client
 repeats the type and size checks to give immediate feedback.
 The rules check uploaded MIME metadata rather than inspecting file bytes.
-Newly uploaded CVs use attachment metadata so the public CV button downloads
-the PDF. Removing a file from the portfolio clears its content reference; it
-does not delete the Storage object.
+Newly uploaded profile photos, passport-size photos, and CVs use attachment
+metadata so visitors can download them. The public Records section distinguishes
+the profile portrait, passport-size photo, and CV; work photos appear in a
+separate gallery with open and download controls. Removing a file from the
+portfolio clears its content reference; it does not delete the Storage object.
 
 The Storage emulator runs at `127.0.0.1:9199` with the other local emulators.
 `npm run test:rules` starts Firestore and Storage emulators and runs both the
@@ -138,11 +141,11 @@ npm run preview
 `emulators` script starts Auth, Firestore, and Storage for interactive local
 development.
 
-The latest production build's initial public entry is 30.03 kB (9.92 kB gzip).
-The admin chunk is lazy-loaded at 161.69 kB (47.29 kB gzip); React is 217.54 kB
+The latest production build's initial public entry is 38.26 kB (11.46 kB gzip).
+The admin chunk is lazy-loaded at 162.23 kB (47.37 kB gzip); React is 217.54 kB
 (68.02 kB gzip). The Firebase-backed public content service is deferred until
-content loads and is 503.91 kB (153.82 kB gzip), which triggers Vite's chunk
-warning. CSS is 34.28 kB (7.58 kB gzip).
+content loads and is 504.39 kB (153.90 kB gzip), which triggers Vite's chunk
+warning. CSS is 35.67 kB (7.79 kB gzip).
 
 ## Deployment
 

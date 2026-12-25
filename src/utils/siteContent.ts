@@ -137,6 +137,8 @@ export function normalizeSiteContent(raw: unknown): SiteContent | null {
   if (email !== undefined) site.email = email;
   const profilePhotoKey = optionalText(record.profilePhotoKey);
   if (profilePhotoKey !== undefined) site.profilePhotoKey = profilePhotoKey;
+  const passportPhotoKey = optionalText(record.passportPhotoKey);
+  if (passportPhotoKey !== undefined) site.passportPhotoKey = passportPhotoKey;
   const resumeKey = optionalText(record.resumeKey);
   if (resumeKey !== undefined) site.resumeKey = resumeKey;
   const footerNote = optionalText(record.footerNote);
@@ -186,6 +188,9 @@ export function serializeSiteContent(site: SiteContent): Record<string, unknown>
   if (normalized.email !== undefined) payload.email = normalized.email;
   if (normalized.profilePhotoKey !== undefined) {
     payload.profilePhotoKey = normalized.profilePhotoKey;
+  }
+  if (normalized.passportPhotoKey !== undefined) {
+    payload.passportPhotoKey = normalized.passportPhotoKey;
   }
   if (normalized.resumeKey !== undefined) payload.resumeKey = normalized.resumeKey;
   if (normalized.footerNote !== undefined) payload.footerNote = normalized.footerNote;

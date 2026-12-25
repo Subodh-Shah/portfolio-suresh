@@ -44,6 +44,7 @@ export interface BioFormValues {
   intro: string;
   email: string;
   profilePhotoKey: string;
+  passportPhotoKey: string;
   resumeKey: string;
   footerNote: string;
 }
@@ -167,6 +168,7 @@ export function bioFormFromSite(site: SiteContent): BioFormValues {
     intro: site.intro,
     email: site.email ?? "",
     profilePhotoKey: site.profilePhotoKey ?? "",
+    passportPhotoKey: site.passportPhotoKey ?? "",
     resumeKey: site.resumeKey ?? "",
     footerNote: site.footerNote ?? "",
   };
@@ -182,12 +184,15 @@ export function applyBioForm(site: SiteContent, values: BioFormValues): SiteCont
   };
   const email = values.email.trim();
   const profilePhotoKey = values.profilePhotoKey.trim();
+  const passportPhotoKey = values.passportPhotoKey.trim();
   const resumeKey = values.resumeKey.trim();
   const footerNote = values.footerNote.trim();
   if (email !== "") next.email = email;
   else delete next.email;
   if (profilePhotoKey !== "") next.profilePhotoKey = profilePhotoKey;
   else delete next.profilePhotoKey;
+  if (passportPhotoKey !== "") next.passportPhotoKey = passportPhotoKey;
+  else delete next.passportPhotoKey;
   if (resumeKey !== "") next.resumeKey = resumeKey;
   else delete next.resumeKey;
   if (footerNote !== "") next.footerNote = footerNote;
@@ -216,6 +221,12 @@ export function validateBioForm(values: BioFormValues): FieldErrors {
       (values.profilePhotoKey.trim() !== "" &&
       !isMediaReference(values.profilePhotoKey)
         ? "Profile photo must be a B2 object key, a root-relative path, or an https URL."
+        : null),
+    passportPhotoKey:
+      maxLengthError("Passport-size photo", values.passportPhotoKey, LIMITS.mediaKey) ??
+      (values.passportPhotoKey.trim() !== "" &&
+      !isMediaReference(values.passportPhotoKey)
+        ? "Passport-size photo must be a B2 object key, a root-relative path, or an https URL."
         : null),
     resumeKey:
       maxLengthError("Resume key", resumeKey, LIMITS.mediaKey) ??

@@ -80,6 +80,17 @@ describe("Firebase Storage rules", () => {
     );
   });
 
+  it("allows a passport-size photo in its distinct storage path", async () => {
+    await assertSucceeds(
+      upload(
+        testEnv.authenticatedContext(ADMIN_UID).storage(),
+        "passport/passport-photo.jpg",
+        "image bytes",
+        "image/jpeg",
+      ),
+    );
+  });
+
   it("allows the remaining supported image MIME types", async () => {
     const storage = testEnv.authenticatedContext(ADMIN_UID).storage();
     await assertSucceeds(

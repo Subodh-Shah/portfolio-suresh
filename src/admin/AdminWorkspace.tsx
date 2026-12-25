@@ -17,7 +17,7 @@ import { SocialsEditor } from "./pages/SocialsEditor";
 
 const TABS = [
   { id: "bio", label: "Bio" },
-  { id: "images", label: "Images" },
+  { id: "images", label: "Photos" },
   { id: "socials", label: "Socials" },
   { id: "experience", label: "Experience" },
 ] as const;
@@ -82,8 +82,8 @@ export function AdminWorkspace() {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-5 sm:px-6 lg:px-8">
           <p className="flex min-w-0 items-baseline gap-2">
-            <span className="font-serif text-lg font-bold lowercase leading-none tracking-tight">
-              admin<span aria-hidden="true">.</span>
+            <span className="font-serif text-lg font-bold leading-none tracking-tight">
+              Admin<span aria-hidden="true">.</span>
             </span>
             <span className="hidden truncate text-xs text-muted-foreground sm:inline">
               {baseSite.name.trim() || "Portfolio"}
@@ -116,9 +116,9 @@ export function AdminWorkspace() {
               <section aria-labelledby="load-error-heading" className="panel p-6">
                 <h1
                   id="load-error-heading"
-                  className="font-serif text-2xl font-bold lowercase tracking-tight"
+                  className="font-serif text-2xl font-bold tracking-tight"
                 >
-                  couldn’t load content.
+                  Couldn’t load content.
                 </h1>
                 <p className="mt-2 text-sm text-muted-foreground">
                   The saved site content could not be read from Firestore.
@@ -153,8 +153,8 @@ export function AdminWorkspace() {
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h1 className="font-serif text-[clamp(2rem,5vw,2.75rem)] font-bold lowercase leading-tight tracking-[-0.02em]">
-                    site content
+                  <h1 className="font-serif text-[clamp(2rem,5vw,2.75rem)] font-bold leading-tight tracking-[-0.02em]">
+                    Site content
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Edit the public portfolio. Saving a section publishes it

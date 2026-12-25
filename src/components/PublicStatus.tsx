@@ -34,7 +34,7 @@ export function PublicStatus({
             strokeWidth={1.75}
           />
         )}
-        <h1 className="font-serif text-[clamp(2rem,5vw,2.75rem)] font-bold lowercase leading-tight tracking-[-0.02em]">
+        <h1 className="font-serif text-[clamp(2rem,5vw,2.75rem)] font-bold leading-tight tracking-[-0.02em]">
           {title}
         </h1>
         {description !== undefined && (

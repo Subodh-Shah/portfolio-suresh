@@ -16,9 +16,9 @@ export function ExperienceSection({ entries }: ExperienceSectionProps) {
       <div className="flex items-baseline justify-between gap-4">
         <h2
           id="experience-heading"
-          className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold lowercase leading-tight tracking-[-0.02em]"
+          className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold leading-tight tracking-[-0.02em]"
         >
-          experience
+          Experience
         </h2>
         {entries.length > 0 && (
           <p className="shrink-0 text-sm text-muted-foreground tabular-nums">

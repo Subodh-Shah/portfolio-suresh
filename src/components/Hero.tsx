@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import type { SiteContent } from "../types/site";
 import { mediaUrl } from "../utils/media";
@@ -9,8 +9,8 @@ interface HeroProps {
 }
 
 export function Hero({ site }: HeroProps) {
-  const firstName = site.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const greeting = firstName === "" ? "hi there." : `hi ${firstName} here.`;
+  const firstName = site.name.trim().split(/\s+/)[0] ?? "";
+  const greeting = firstName === "" ? "Hello there." : `Hello, I'm ${firstName}.`;
   const roleLine = [
     site.role.trim(),
     site.location.trim() === "" ? "" : `from ${site.location.trim()}`,
@@ -18,15 +18,12 @@ export function Hero({ site }: HeroProps) {
     .filter(Boolean)
     .join(" ");
   const email = site.email?.trim() ?? "";
-  const resumeUrl = mediaUrl(site.resumeKey);
-  const portfolioImages = site.profilePhotoKey
-    ? [
-        { key: site.profilePhotoKey, alt: `Portrait of ${site.name}` },
-        ...site.images,
-      ]
-    : site.images;
+  const profilePhoto = site.profilePhotoKey
+    ? { key: site.profilePhotoKey, alt: `Profile photo of ${site.name}` }
+    : site.images[0];
+  const portfolioImages = profilePhoto === undefined ? [] : [profilePhoto];
   const hasImages = portfolioImages.some((image) => mediaUrl(image.key) !== null);
-  const hasActions = email !== "" || resumeUrl !== null;
+  const hasActions = email !== "";
   const hasSocials = site.socials.length > 0;
 
   return (
@@ -45,7 +42,7 @@ export function Hero({ site }: HeroProps) {
         <div className="min-w-0">
           <h1
             id="hero-heading"
-            className="animate-rise font-serif text-[clamp(2.5rem,6.4vw,4.25rem)] font-bold lowercase leading-[1.02] tracking-[-0.03em] text-balance"
+            className="animate-rise font-serif text-[clamp(2.5rem,6.4vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.03em] text-balance"
           >
             {greeting}{" "}
             <span aria-hidden="true" className="inline-block">
@@ -74,19 +71,6 @@ export function Hero({ site }: HeroProps) {
                 >
                   Get in touch
                   <ArrowRight aria-hidden="true" className="size-4" />
-                </a>
-              )}
-              {resumeUrl !== null && (
-                <a
-                  href={resumeUrl}
-                  download
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-all duration-200 hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  Download CV
-                  <Download aria-hidden="true" className="size-4" />
-                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </div>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { uploadMediaFile } from "../../services/mediaUpload";
 import { mediaUrl } from "../../utils/media";
 
-type MediaCategory = "profile" | "resume" | "hero";
+type MediaCategory = "profile" | "passport" | "resume" | "hero";
 
 interface MediaUploadFieldProps {
   id: string;
@@ -13,6 +13,7 @@ interface MediaUploadFieldProps {
   accept: string;
   value: string;
   preview?: "image" | "document";
+  previewShape?: "square" | "passport";
   disabled?: boolean;
   onUploaded: (url: string) => void;
   onClear?: () => void;
@@ -26,6 +27,7 @@ export function MediaUploadField({
   accept,
   value,
   preview = "image",
+  previewShape = "square",
   disabled = false,
   onUploaded,
   onClear,
@@ -61,7 +63,13 @@ export function MediaUploadField({
     <div className="rounded-xl border border-border bg-background/50 p-4">
       <div className="flex flex-wrap items-center gap-4">
         {preview === "image" && (
-          <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted">
+          <div
+            className={
+              previewShape === "passport"
+                ? "grid aspect-[7/9] w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted"
+                : "grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted"
+            }
+          >
             {resolved !== null ? (
               <img src={resolved} alt="" className="h-full w-full object-cover" />
             ) : (

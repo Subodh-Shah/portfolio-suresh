@@ -76,8 +76,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
     <section aria-labelledby="bio-editor-heading" className="panel p-5 sm:p-6">
       <EditorHeader
         id="bio-editor-heading"
-        title="bio & contact"
-        description="The greeting, intro, contact button, CV link, and footer note shown across the public site."
+        title="Profile and contact"
+        description="Manage the portrait shown on the portfolio and the personal records people can download."
       />
 
       <form
@@ -154,7 +154,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
           <div className="space-y-3 sm:col-span-2">
             <MediaUploadField
               id="bio-profile-photo-upload"
-              label="Passport / profile photo"
+              label="Profile photo"
               category="profile"
               accept="image/jpeg,image/png,image/webp,image/avif"
               value={values.profilePhotoKey}
@@ -163,9 +163,23 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
               onUploaded={(value) => setField("profilePhotoKey", value)}
               onClear={() => setField("profilePhotoKey", "")}
             />
+            <p className="field-hint -mt-2">This portrait appears in the main portfolio photo stack.</p>
+            <MediaUploadField
+              id="bio-passport-photo-upload"
+              label="Passport-size photo"
+              category="passport"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              previewShape="passport"
+              value={values.passportPhotoKey}
+              disabled={save.status === "submitting"}
+              onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
+              onUploaded={(value) => setField("passportPhotoKey", value)}
+              onClear={() => setField("passportPhotoKey", "")}
+            />
+            <p className="field-hint -mt-2">Keep a separate passport-size image for applications and printing. Visitors can download it from the Records section.</p>
             <MediaUploadField
               id="bio-resume-upload"
-              label="CV / resume (PDF)"
+              label="CV or resume (PDF)"
               category="resume"
               accept="application/pdf"
               preview="document"
@@ -175,12 +189,12 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
               onUploaded={(value) => setField("resumeKey", value)}
               onClear={() => setField("resumeKey", "")}
             />
-            {(errors.profilePhotoKey || errors.resumeKey) && (
+            {(errors.profilePhotoKey || errors.passportPhotoKey || errors.resumeKey) && (
               <p className="text-xs text-destructive" role="alert">
-                {errors.profilePhotoKey ?? errors.resumeKey}
+                {errors.profilePhotoKey ?? errors.passportPhotoKey ?? errors.resumeKey}
               </p>
             )}
-            <p className="field-hint">Leave either upload empty to keep the existing file. The CV button on the public site opens the PDF for download.</p>
+            <p className="field-hint">Choose a new file to replace one. Clear a file only when you want it removed from the portfolio.</p>
           </div>
           <TextField
             id="bio-footer-note"

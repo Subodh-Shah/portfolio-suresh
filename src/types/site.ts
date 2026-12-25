@@ -30,6 +30,8 @@ export interface SiteContent {
   email?: string;
   /** Public Firebase Storage URL, B2 key, or local path for the profile photo. */
   profilePhotoKey?: string;
+  /** Public Firebase Storage URL, B2 key, or local path for a passport-size photo. */
+  passportPhotoKey?: string;
   /** Backblaze B2 object key for the CV, or a local placeholder path. */
   resumeKey?: string;
   socials: SocialLink[];

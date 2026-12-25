@@ -12,6 +12,7 @@ describe("validateMediaFile", () => {
     for (const type of ["image/jpeg", "image/png", "image/webp", "image/avif"]) {
       expect(() => validateMediaFile(file(type, 10 * 1024 * 1024), "profile")).not.toThrow();
       expect(() => validateMediaFile(file(type, 1), "hero")).not.toThrow();
+      expect(() => validateMediaFile(file(type, 1), "passport")).not.toThrow();
     }
   });
 

@@ -9,7 +9,7 @@ export function EditorHeader({ id, title, description }: EditorHeaderProps) {
     <div>
       <h2
         id={id}
-        className="font-serif text-2xl font-bold lowercase tracking-tight"
+        className="font-serif text-2xl font-bold tracking-tight"
       >
         {title}
       </h2>

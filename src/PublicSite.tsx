@@ -5,9 +5,12 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { PublicStatus } from "./components/PublicStatus";
+import { PhotoGallery } from "./components/PhotoGallery";
+import { RecordsSection } from "./components/RecordsSection";
 import { starterSite } from "./content/site";
 import { useAsync } from "./hooks/useAsync";
 import type { SiteContent } from "./types/site";
+import { mediaUrl } from "./utils/media";
 
 async function loadPublicSiteContent() {
   // Keep Firestore and Firebase initialization out of the public entry chunk.
@@ -53,8 +56,8 @@ export function PublicSite() {
         <PublicStatus
           title={
             setupNeeded
-              ? "portfolio isn't connected yet."
-              : "couldn't load the portfolio."
+              ? "Portfolio isn’t connected yet"
+              : "Couldn’t load the portfolio"
           }
           description={query.error.message}
           action={
@@ -79,7 +82,7 @@ export function PublicSite() {
       );
     }
 
-    return <PublicStatus title="loading portfolio…" loading />;
+    return <PublicStatus title="Loading portfolio…" loading />;
   }
 
   return (
@@ -91,10 +94,22 @@ export function PublicSite() {
         Skip to content
       </a>
 
-      <Header name={site.name} />
+      <Header
+        name={site.name}
+        showRecords={Boolean(
+          mediaUrl(site.resumeKey) ||
+            mediaUrl(site.profilePhotoKey) ||
+            mediaUrl(site.passportPhotoKey),
+        )}
+        showPhotos={site.images.some((image) => mediaUrl(image.key) !== null)}
+      />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         <Hero site={site} />
+        <RecordsSection site={site} />
+        <PhotoGallery
+          images={site.profilePhotoKey === undefined ? site.images.slice(1) : site.images}
+        />
         <ExperienceSection entries={site.experience} />
       </main>
 

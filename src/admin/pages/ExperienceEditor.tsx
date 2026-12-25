@@ -179,7 +179,7 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <EditorHeader
           id="experience-editor-heading"
-          title="experience"
+          title="Experience"
           description="Roles appear on the public site in this order. Add, edit, delete, or reorder them — each action saves straight away."
         />
         {mode.kind === "list" && (
@@ -218,8 +218,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
           noValidate
           className="mt-6 space-y-6"
         >
-          <h3 className="font-serif text-lg font-bold lowercase">
-            {editingId !== null ? "edit role" : "add role"}
+          <h3 className="font-serif text-lg font-bold">
+            {editingId !== null ? "Edit role" : "Add role"}
           </h3>
 
           {save.error !== null && <Alert tone="error">{save.error.message}</Alert>}

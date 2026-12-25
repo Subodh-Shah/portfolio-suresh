@@ -14,13 +14,18 @@ export function Footer({ site }: FooterProps) {
   const year = new Date().getFullYear();
   const displayName = site.name.trim() === "" ? "Portfolio" : site.name.trim();
   const resumeUrl = mediaUrl(site.resumeKey);
+  const hasRecords =
+    resumeUrl !== null ||
+    mediaUrl(site.profilePhotoKey) !== null ||
+    mediaUrl(site.passportPhotoKey) !== null;
+  const hasPhotos = site.images.some((image) => mediaUrl(image.key) !== null);
 
   return (
     <footer className="border-t border-border">
       <div className="container-page py-10 sm:py-12">
         <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-12">
           <div className="min-w-0">
-            <p className="font-serif text-lg font-bold lowercase tracking-tight">
+            <p className="font-serif text-lg font-bold tracking-tight">
               {displayName}
             </p>
             {site.footerNote !== undefined && site.footerNote.trim() !== "" && (
@@ -35,12 +40,26 @@ export function Footer({ site }: FooterProps) {
               <ul role="list" className="grid gap-0.5">
                 <li>
                   <a href="#bio" className={FOOTER_LINK_CLASS}>
-                    bio
+                    Profile
                   </a>
                 </li>
+                {hasRecords && (
+                  <li>
+                    <a href="#records" className={FOOTER_LINK_CLASS}>
+                      Records
+                    </a>
+                  </li>
+                )}
+                {hasPhotos && (
+                  <li>
+                    <a href="#photos" className={FOOTER_LINK_CLASS}>
+                      Photos
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a href="#experience" className={FOOTER_LINK_CLASS}>
-                    experience
+                    Experience
                   </a>
                 </li>
                 {resumeUrl !== null && (
@@ -51,7 +70,7 @@ export function Footer({ site }: FooterProps) {
                       rel="noopener noreferrer"
                       className={FOOTER_LINK_CLASS}
                     >
-                      resume
+                      CV / Resume
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </li>
@@ -88,13 +107,13 @@ export function Footer({ site }: FooterProps) {
               href="/admin"
               className="inline-flex min-h-10 items-center rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              admin
+              Admin
             </a>
             <a
               href="#bio"
               className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"
             >
-              back to top
+              Back to top
               <ArrowUp
                 aria-hidden="true"
                 className="size-3.5"
