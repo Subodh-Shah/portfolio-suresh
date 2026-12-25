@@ -1,15 +1,14 @@
-import { ArrowUpRight } from "lucide-react";
-
 import type { SiteContent } from "../types/site";
 import { mediaUrl } from "../utils/media";
 import { HeroImageStack } from "./HeroImageStack";
+import { SocialIcon } from "./SocialIcon";
 
 interface HeroProps {
   site: SiteContent;
 }
 
 export function Hero({ site }: HeroProps) {
-  const displayName = site.name.trim() || "A personal story";
+  const displayName = site.name.trim() || "Portfolio";
   const roleLine = [site.role.trim(), site.location.trim()]
     .filter(Boolean)
     .join(" · ");
@@ -28,7 +27,7 @@ export function Hero({ site }: HeroProps) {
     >
       <div className="mb-12 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground sm:mb-16">
         <span className="h-px w-10 bg-border" aria-hidden="true" />
-        A personal volume
+        Portfolio
       </div>
       <div
         className={
@@ -38,10 +37,9 @@ export function Hero({ site }: HeroProps) {
         }
       >
         <div className="min-w-0">
-          <p className="font-serif text-lg italic text-muted-foreground">The working life of</p>
           <h1
             id="hero-heading"
-            className="mt-2 font-serif text-[clamp(3.4rem,9vw,7rem)] font-semibold leading-[0.88] tracking-[-0.055em] text-balance"
+            className="font-serif text-[clamp(3.4rem,7.5vw,6rem)] font-semibold leading-[0.92] tracking-[-0.055em] text-balance"
           >
             {displayName}
           </h1>
@@ -50,23 +48,13 @@ export function Hero({ site }: HeroProps) {
               {roleLine}
             </p>
           )}
-          <div className="mt-12 border-l border-border pl-5 sm:mt-16 sm:pl-7">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Foreword
-            </p>
-            {site.intro.trim() !== "" && (
-              <p className="mt-3 max-w-xl font-serif text-[clamp(1.2rem,2.3vw,1.65rem)] leading-[1.55] text-foreground/85">
-                {site.intro}
-              </p>
-            )}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <div className="mt-6 flex flex-wrap items-center gap-2">
             {email !== "" && (
               <a
                 href={`mailto:${email}`}
-                className="rounded-sm font-medium underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 items-center rounded-full border border-accent/25 bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                Correspond with Suresh
+                Send email
               </a>
             )}
             {site.socials.map((social, index) => (
@@ -75,26 +63,33 @@ export function Hero({ site }: HeroProps) {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-1 rounded-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card/60 px-3 text-sm text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
+                <SocialIcon label={social.label} href={social.href} className="size-4 text-accent" />
                 {social.label}
-                <ArrowUpRight aria-hidden="true" className="size-3.5" />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ))}
+          </div>
+          <div className="mt-12 border-l-2 border-accent/60 pl-5 sm:mt-16 sm:pl-7">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              About
+            </p>
+            {site.intro.trim() !== "" && (
+              <p className="mt-3 max-w-xl font-serif text-[clamp(1.2rem,2.3vw,1.65rem)] leading-[1.55] text-foreground/85">
+                {site.intro}
+              </p>
+            )}
           </div>
         </div>
         {hasImages && (
           <div className="mx-auto w-full max-w-[22rem] md:mr-0">
             <HeroImageStack images={portfolioImages} />
             <p className="mt-5 text-right font-serif text-sm italic text-muted-foreground">
-              {displayName}, in profile
+              Portfolio portrait of {displayName}
             </p>
           </div>
         )}
-      </div>
-      <div className="mt-16 border-t border-border pt-4 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:mt-24">
-        Opening chapter
       </div>
     </section>
   );

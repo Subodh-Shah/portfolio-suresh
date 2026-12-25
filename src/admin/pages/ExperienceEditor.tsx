@@ -6,7 +6,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
 import { saveSiteContent } from "../../services/siteService";
@@ -20,13 +20,16 @@ import { MAX_EXPERIENCE_ENTRIES } from "../../utils/siteContent";
 import {
   buildExperienceEntry,
   experienceFormFromEntry,
+  normalizeExperienceForm,
   validateExperienceForm,
   type ExperienceFormValues,
   type FieldErrors,
 } from "../../utils/siteValidation";
-import { Alert } from "../components/Alert";
 import { EditorHeader } from "../components/EditorHeader";
+import { AdminDialog } from "../components/AdminDialog";
 import { TextAreaField, TextField } from "../components/Fields";
+import { focusFirstInvalidField } from "../components/formFeedback";
+import { useAdminToast } from "../components/Toast";
 
 const EMPTY_FORM: ExperienceFormValues = {
   role: "",
@@ -54,7 +57,8 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
   const [values, setValues] = useState<ExperienceFormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useAdminToast();
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
   const busy = save.status === "submitting";
 
@@ -78,7 +82,6 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
     setErrors({});
     setValues(EMPTY_FORM);
     setConfirmId(null);
-    setNotice(null);
     setMode({ kind: "form", entryId: null });
   }
 
@@ -87,7 +90,6 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
     setErrors({});
     setValues(experienceFormFromEntry(entry));
     setConfirmId(null);
-    setNotice(null);
     setMode({ kind: "form", entryId: entry.id });
   }
 
@@ -104,13 +106,13 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
   ): Promise<boolean> {
     if (busy) return false;
     save.reset();
-    setNotice(null);
     const result = await save.execute({ ...site, experience: nextEntries });
     if (result.ok) {
       onSaved(result.data);
-      setNotice(message);
+      toast.show("success", message);
       return true;
     }
+    toast.show("error", result.error.message);
     return false;
   }
 
@@ -118,12 +120,16 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
     event.preventDefault();
     if (busy || mode.kind !== "form") return;
 
-    const nextErrors = validateExperienceForm(values);
+    const normalizedValues = normalizeExperienceForm(values);
+    const nextErrors = validateExperienceForm(normalizedValues);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstInvalidField(formRef.current);
+      return;
+    }
 
     const editingId = mode.entryId;
-    const entry = buildExperienceEntry(values, editingId ?? createId("exp"));
+    const entry = buildExperienceEntry(normalizedValues, editingId ?? createId("exp"));
     const nextEntries =
       editingId !== null
         ? site.experience.map((existing) =>
@@ -132,17 +138,27 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
         : [...site.experience, entry];
 
     save.reset();
-    setNotice(null);
     const result = await save.execute({ ...site, experience: nextEntries });
     if (result.ok) {
       onSaved(result.data);
       setMode({ kind: "list" });
       setConfirmId(null);
-      setNotice(
-        editingId !== null
-          ? "Role updated. Changes are live on the public site."
-          : "Role added. Changes are live on the public site.",
-      );
+      toast.show("success", editingId !== null ? "Role updated and published." : "Role added and published.");
+    } else {
+      const targetIndex = editingId === null
+        ? nextEntries.length - 1
+        : nextEntries.findIndex((item) => item.id === editingId);
+      const prefix = `entry-${targetIndex}-`;
+      const mappedErrors: FieldErrors = {};
+      for (const [key, message] of Object.entries(result.error.fieldErrors ?? {})) {
+        if (key.startsWith(prefix)) mappedErrors[key.slice(prefix.length)] = message;
+        else if (key === "experience") mappedErrors.experience = message;
+      }
+      if (Object.keys(mappedErrors).length > 0) {
+        setErrors(mappedErrors);
+        focusFirstInvalidField(formRef.current);
+      }
+      toast.show("error", result.error.message);
     }
   }
 
@@ -182,47 +198,37 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
           title="Experience"
           description="Roles appear on the public site in this order. Add, edit, delete, or reorder them — each action saves straight away."
         />
-        {mode.kind === "list" && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm shrink-0"
-            onClick={openAdd}
-            disabled={busy || atLimit}
-          >
-            <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            Add role
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn btn-primary btn-sm shrink-0"
+          onClick={openAdd}
+          disabled={busy || atLimit}
+        >
+          <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          Add role
+        </button>
       </div>
 
-      {mode.kind === "list" && save.error !== null && (
-        <div className="mt-5">
-          <Alert tone="error" onDismiss={save.reset}>
-            {save.error.message}
-          </Alert>
-        </div>
-      )}
-      {mode.kind === "list" && notice !== null && save.status === "success" && (
-        <div className="mt-5">
-          <Alert tone="success" onDismiss={() => setNotice(null)}>
-            {notice}
-          </Alert>
-        </div>
-      )}
-
-      {mode.kind === "form" ? (
+      <AdminDialog
+        open={mode.kind === "form"}
+        title={editingId !== null ? "Edit role" : "Add role"}
+        description={editingId !== null ? "Update this experience entry." : "Add a role to the experience list."}
+        closeDisabled={busy}
+        onClose={closeForm}
+      >
         <form
+          ref={formRef}
           onSubmit={(event) => {
             void handleSubmit(event);
           }}
           noValidate
           className="mt-6 space-y-6"
         >
-          <h3 className="font-serif text-lg font-bold">
-            {editingId !== null ? "Edit role" : "Add role"}
-          </h3>
-
-          {save.error !== null && <Alert tone="error">{save.error.message}</Alert>}
+          {errors.experience !== undefined && (
+            <p className="rounded-lg border border-red-600/20 bg-red-600/5 px-3.5 py-3 text-sm text-red-700 dark:border-red-400/30 dark:text-red-300" role="alert">
+              {errors.experience}
+            </p>
+          )}
 
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField
@@ -346,8 +352,9 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
             </button>
           </div>
         </form>
-      ) : (
-        <div className="mt-6">
+      </AdminDialog>
+
+      <div className="mt-6">
           {site.experience.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
               No experience entries yet. Add your first role to show it on the
@@ -442,7 +449,6 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
                               className="btn btn-ghost btn-sm"
                               onClick={() => {
                                 save.reset();
-                                setNotice(null);
                                 setConfirmId(entry.id);
                               }}
                               disabled={busy}
@@ -498,8 +504,7 @@ export function ExperienceEditor({ site, onSaved }: ExperienceEditorProps) {
               You’ve reached the limit of {MAX_EXPERIENCE_ENTRIES} roles.
             </p>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

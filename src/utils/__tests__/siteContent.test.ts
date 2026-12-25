@@ -37,6 +37,16 @@ describe("normalizeSiteContent", () => {
     });
   });
 
+  it("normalizes carriage-return line endings in persisted text", () => {
+    const site = normalizeSiteContent({
+      name: "Suresh",
+      role: "Engineer",
+      location: "Nepal",
+      intro: "First\r\nSecond\rThird",
+    });
+    expect(site?.intro).toBe("First\nSecond\nThird");
+  });
+
   it("drops malformed socials and images and caps list sizes", () => {
     const many = Array.from({ length: MAX_SOCIAL_LINKS + 2 }, (_, index) => ({
       label: `Link ${index}`,

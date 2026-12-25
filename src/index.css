@@ -51,32 +51,32 @@
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Light palette — pure monochrome: white canvas, near-black ink, zinc grays. */
+/* Warm paper, readable ink, and a restrained evergreen accent. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --border: #e4e4e7;
-  --accent: #171717;
-  --accent-foreground: #fafafa;
-  --ring: #171717;
+  --background: #f7f5ef;
+  --foreground: #242720;
+  --card: #fffefa;
+  --muted: #eeece3;
+  --muted-foreground: #666a60;
+  --border: #dedbcf;
+  --accent: #365a48;
+  --accent-foreground: #fffefa;
+  --ring: #365a48;
 }
 
-/* Dark palette — near-black canvas, off-white ink, the same grays reversed. */
+/* Dark palette keeps the same paper and evergreen character at lower light. */
 .dark {
   color-scheme: dark;
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #101012;
-  --muted: #18181b;
-  --muted-foreground: #a1a1aa;
-  --border: #27272a;
-  --accent: #fafafa;
-  --accent-foreground: #09090b;
-  --ring: #fafafa;
+  --background: #171b17;
+  --foreground: #f1f0e8;
+  --card: #1e241e;
+  --muted: #252d25;
+  --muted-foreground: #b4b6aa;
+  --border: #394239;
+  --accent: #a8c6ad;
+  --accent-foreground: #18231b;
+  --ring: #b8d5bc;
 }
 
 @layer base {
@@ -113,8 +113,8 @@
 @layer components {
   .book-site {
     background-image:
-      radial-gradient(ellipse at 16% 0%, rgb(127 127 127 / 0.045), transparent 34rem),
-      linear-gradient(90deg, rgb(127 127 127 / 0.035), transparent 2.5rem);
+      radial-gradient(ellipse at 16% 0%, rgb(125 112 76 / 0.07), transparent 34rem),
+      linear-gradient(90deg, rgb(125 112 76 / 0.035), transparent 2.5rem);
   }
 
   .book-reading {
@@ -124,55 +124,7 @@
 
   .book-chapter-content {
     min-height: 65vh;
-    background: linear-gradient(90deg, rgb(127 127 127 / 0.035), transparent 2rem);
-    transform-origin: center;
-  }
-
-  .book-turn-layer {
-    position: fixed;
-    z-index: 35;
-    top: 0;
-    bottom: 0;
-    width: min(50vw, 48rem);
-    pointer-events: none;
-    backface-visibility: hidden;
-    transform-style: preserve-3d;
-    background:
-      linear-gradient(90deg, rgb(127 127 127 / 0.13), transparent 10%),
-      linear-gradient(125deg, var(--background), color-mix(in srgb, var(--background) 90%, var(--foreground)));
-    box-shadow: 0 0 2.5rem rgb(0 0 0 / 0.15);
-    animation-duration: 640ms;
-    animation-timing-function: cubic-bezier(0.56, 0.02, 0.34, 0.99);
-    animation-fill-mode: both;
-  }
-
-  .book-turn-forward {
-    right: 0;
-    transform-origin: left center;
-    animation-name: book-turn-forward;
-  }
-
-  .book-turn-backward {
-    left: 0;
-    transform-origin: right center;
-    animation-name: book-turn-backward;
-  }
-
-  .book-turn-layer-second {
-    position: absolute;
-    inset: 0;
-    display: block;
-    border-inline-start: 1px solid rgb(127 127 127 / 0.2);
-    background: linear-gradient(105deg, rgb(127 127 127 / 0.15), var(--background) 18%);
-    animation: book-leaf-second 580ms 90ms cubic-bezier(0.56, 0.02, 0.34, 0.99) both;
-  }
-
-  .book-turn-backward .book-turn-layer-second {
-    animation-name: book-leaf-second-back;
-  }
-
-  .book-chapter-arrive {
-    animation: book-arrive 260ms ease-out both;
+    background: linear-gradient(90deg, rgb(125 112 76 / 0.035), transparent 2rem);
   }
 
   .book-not-written {
@@ -193,7 +145,7 @@
     }
   }
 
-  /* Admin / form primitives — monochrome, built from the same tokens. */
+  /* Admin and form primitives share the warm editorial palette. */
   .panel {
     background: var(--card);
     border: 1px solid var(--border);
@@ -256,7 +208,7 @@
   }
 
   .btn-sm {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding: 0.375rem 0.875rem;
     font-size: 0.8125rem;
   }
@@ -336,33 +288,6 @@
   }
 }
 
-@keyframes book-turn-forward {
-  0% { transform: perspective(1800px) rotateY(0deg); }
-  42% { box-shadow: 0 0 3rem rgb(0 0 0 / 0.24); }
-  100% { transform: perspective(1800px) rotateY(-180deg); }
-}
-
-@keyframes book-turn-backward {
-  0% { transform: perspective(1800px) rotateY(0deg); }
-  42% { box-shadow: 0 0 3rem rgb(0 0 0 / 0.24); }
-  100% { transform: perspective(1800px) rotateY(180deg); }
-}
-
-@keyframes book-leaf-second {
-  0% { transform: perspective(1800px) rotateY(0deg); opacity: 0.8; }
-  100% { transform: perspective(1800px) rotateY(-175deg); opacity: 0; }
-}
-
-@keyframes book-leaf-second-back {
-  0% { transform: perspective(1800px) rotateY(0deg); opacity: 0.8; }
-  100% { transform: perspective(1800px) rotateY(175deg); opacity: 0; }
-}
-
-@keyframes book-arrive {
-  from { opacity: 0.7; transform: translateY(0.35rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @layer utilities {
   .animate-rise {
     animation: rise 700ms var(--ease-out-soft) both;
@@ -372,10 +297,6 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .book-turn-layer {
-    display: none;
   }
 
   *,

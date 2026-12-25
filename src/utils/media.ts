@@ -1,39 +1,43 @@
 /**
- * Resolve a media key to a browser URL.
+ * Resolve media values for the public site and admin previews.
  *
- * - Absolute URLs, root-relative local paths ("/placeholders/..."), and data
- *   URLs are returned as-is.
- * - Relative keys ("images/portrait.webp") are joined to the public Backblaze
- *   B2 bucket / CDN base from VITE_MEDIA_BASE_URL. No credentials belong here.
- * - Returns null when the key is empty or cannot be resolved, so callers can
- *   hide the element instead of rendering a broken asset.
- *
- * Keys and URLs come from developer-authored content (src/content/site.ts),
- * which is trusted input. Do not feed untrusted user input to mediaUrl().
+ * Absolute URLs and root-relative local assets pass through unchanged. A
+ * relative B2 object key resolves through the same-origin Pages Function,
+ * which redirects to a short-lived signed B2 URL. Set VITE_MEDIA_BASE_URL only
+ * when intentionally using a public bucket.
  */
 const MEDIA_BASE_URL = (import.meta.env.VITE_MEDIA_BASE_URL ?? "")
   .trim()
   .replace(/\/+$/, "");
+const SIGNED_MEDIA_ENDPOINT = (import.meta.env.VITE_MEDIA_SIGNED_ENDPOINT ?? "/api/media/download")
+  .trim();
+
+function isDirectUrl(value: string): boolean {
+  return value.startsWith("/") || value.startsWith("data:") || /^(?:https?:)?\/\//i.test(value);
+}
+
+function signedMediaUrl(value: string, download: boolean): string {
+  const separator = SIGNED_MEDIA_ENDPOINT.includes("?") ? "&" : "?";
+  return SIGNED_MEDIA_ENDPOINT + separator + "key=" + encodeURIComponent(value) + (download ? "&download=1" : "");
+}
 
 export function mediaUrl(key: string | null | undefined): string | null {
   const value = key?.trim() ?? "";
   if (value === "") return null;
+  if (isDirectUrl(value)) return value;
 
-  if (
-    value.startsWith("/") ||
-    value.startsWith("data:") ||
-    /^(?:https?:)?\/\//i.test(value)
-  ) {
-    return value;
+  if (MEDIA_BASE_URL !== "") {
+    const encodedKey = value.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+    return MEDIA_BASE_URL + "/" + encodedKey;
   }
+  return signedMediaUrl(value, false);
+}
 
-  if (MEDIA_BASE_URL === "") return null;
-
-  const encodedKey = value
-    .replace(/^\/+/, "")
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
-
-  return `${MEDIA_BASE_URL}/${encodedKey}`;
+/** Returns a short-lived signed-download route for a B2 key. */
+export function mediaDownloadUrl(key: string | null | undefined): string | null {
+  const value = key?.trim() ?? "";
+  if (value === "") return null;
+  if (isDirectUrl(value)) return value;
+  if (MEDIA_BASE_URL !== "") return mediaUrl(value);
+  return signedMediaUrl(value, true);
 }

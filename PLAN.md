@@ -34,8 +34,8 @@ private Firebase content manager.
 | Task ID | Description | Assigned agent | Branch | Source → Target | PR status | Review status | Test verification | Merge status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | PS-001 | Site prototype: scaffold, design system, responsive Header/Hero/Experience/Footer, theme toggle, Backblaze media helper, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-001-site-prototype` | `feature/ps-001-site-prototype → develop` | Local PR description recorded below (no remote attached) | Approved with minor fixes — all findings applied and re-verified 2026-12-24 | Pass: typecheck, lint, build, responsive screenshots at 320/390/768/1440px light + dark (no test runner in prototype) | Merged — squash merge into `develop` on 2026-12-24; feature branch deleted |
-| PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for profile/passport photos, CV/work photos/socials/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → develop` | Feature commits pushed; PR creation pending GitHub sign-in | Initial implementation approved; revised records/gallery UI implemented | Pass: typecheck, lint, 52 unit tests, 14 Firestore/Storage rules tests, production build | Pending PR |
-| PS-003 | Book navigation, page turns, chapter redesign, Gallery collections/downloads, Not Written fallback | Orchestrator (delegated system, design, and gallery workstreams) | `feature/ps-003-digital-book` | `feature/ps-003-digital-book → develop` | Local implementation; not pushed yet | Independent review approved after focus management fix | Pass: typecheck, lint, 55 unit tests, 14 Firestore/Storage rules tests, production build; browser route/mobile checks pass | Pending |
+| PS-002 | Firebase CMS: Auth + Firestore admin at `/admin`, dynamic public content, protected editing for profile/passport photos, CV/work photos/socials/experience, rules, emulator seed, tests, docs | Implementing agent (independent reviewer: review subagent) | `feature/ps-002-firebase-cms` | `feature/ps-002-firebase-cms → main` | Integrated into `main` at user request | Initial implementation approved; revised records/gallery UI implemented | Historical pass: typecheck, lint, 52 unit tests, 14 Firestore/Storage rules tests, production build | Merged into `main` |
+| PS-003 | Book navigation, page turns, chapter redesign, Gallery collections/downloads, Not Written fallback | Orchestrator (delegated system, design, and gallery workstreams) | `feature/ps-003-digital-book` | `feature/ps-003-digital-book → main` | Integrated into `main` at user request | Independent review approved after focus management fix | Current pass: typecheck, lint, 59 unit tests, Functions typecheck, production build; rules tests blocked by sandbox localhost port restrictions | Merged into `main` |
 
 ## PR — PS-001
 
@@ -188,3 +188,35 @@ No releases yet. `release/v0.1.0` is planned after the prototype is reviewed and
 | 2026-12-25 | PS-003 | Book experience integrated | Added chapter paths, responsive contents drawer/rail, CSS 3D page turns, editorial opening, Gallery and Not Written chapters; preserved the admin route |
 | 2026-12-25 | PS-003 | Initial QA | Typecheck, lint, 55 unit tests, 14 rules tests, production build pass; browser verified chapter paths, `/photos` alias, browser Back, unknown route, and mobile drawer; actual media downloads await real content |
 | 2026-12-25 | PS-003 | Independent review | Review approved after adding lightbox focus entry, Tab trap, and focus restoration; replaced fake folio and lazy-loaded Gallery/ZIP code |
+
+## Scope (private Backblaze media — PS-004)
+
+### Requirements and decisions
+
+- Use Backblaze B2 for profile, passport-size, CV, and work-photo files. Keep the B2
+  bucket private and do not configure Firebase Storage.
+- Use Cloudflare Pages Functions (Workers runtime) for server-side URL signing. The
+  browser must never receive the B2 application key.
+- Authenticate upload-sign requests with Firebase ID tokens and the existing
+  `admins/{uid}.role == "admin"` Firestore membership record.
+- Store B2 object keys in `site/public`. Public media reads receive short-lived
+  signed GET URLs only when the requested key appears in that public Firestore doc.
+  This preserves the current public portfolio behavior; sensitive personal media
+  needs a separate private content model before it is saved there.
+- Keep local Worker values in ignored `.env.local`; put `B2_APPLICATION_KEY` in an
+  encrypted Cloudflare Pages secret for deployment. `VITE_MEDIA_BASE_URL` stays empty
+  for the private bucket.
+
+### Implementation status
+
+| ID | Workstream | Acceptance | Status |
+| --- | --- | --- | --- |
+| PS-004.1 | Signed URL backend | Pages Function validates Firebase ID token/admin membership and issues short-lived B2 PUT/GET URLs | Implemented; real B2 request needs bucket credentials and CORS configuration |
+| PS-004.2 | CMS integration | Admin upload writes B2 object keys; public records, portraits, gallery, and downloads resolve through the same-origin signer | Implemented in code; live upload/download awaits B2 setup |
+| PS-004.3 | Cloudflare configuration | Pages Functions route is built/deployed; local Pages dev uses Wrangler; B2 key is an encrypted Cloudflare secret | Code/config templates added; user needs Pages project, B2 bucket name/region, and secret configuration |
+| PS-004.4 | Verification | Root and Pages Function type checks, lint, build, and live B2 upload/download | Root and Pages Function typecheck, lint, production build, and Wrangler Pages Function compilation pass; live B2 validation is blocked until bucket credentials and CORS are configured |
+
+| Date | Task | Event | Details |
+| --- | --- | --- | --- |
+| 2026-12-25 | PS-004 | Storage direction updated | User chose private B2 media and Cloudflare Workers/Pages; Firebase Storage is not required for the chosen direction |
+| 2026-12-25 | PS-004 | Signed media integration | Added Pages Functions for Firebase-admin-authorized upload URLs and Firestore-referenced download URLs; added Worker-safe SigV4 signing, env template, and local Pages dev command |

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  MAX_HERO_IMAGES,
   MAX_SOCIAL_LINKS,
   buildExperienceEntry,
   isBlank,
   isHttpUrl,
   isMediaReference,
+  normalizeBioForm,
+  normalizeExperienceForm,
+  normalizeHttpUrl,
+  normalizeSocialRows,
   parseLines,
   parseTags,
   validateBioForm,
@@ -57,6 +60,18 @@ describe("string helpers", () => {
     expect(isHttpUrl("example.com")).toBe(false);
     expect(isHttpUrl("")).toBe(false);
     expect(isHttpUrl("https://exa mple.com")).toBe(false);
+    expect(isHttpUrl("https://user:password@example.com")).toBe(false);
+  });
+
+  it("normalizes line endings and valid URLs without changing invalid input", () => {
+    expect(normalizeHttpUrl("  HTTPS://Example.COM/path  ")).toBe("https://example.com/path");
+    expect(normalizeHttpUrl("javascript:alert(1)")).toBe("javascript:alert(1)");
+    expect(normalizeBioForm({ ...VALID_BIO, intro: " first\r\nsecond  " }).intro)
+      .toBe("first\nsecond");
+    expect(normalizeExperienceForm({ ...VALID_EXPERIENCE, summary: " a\r\nb " }).summary)
+      .toBe("a\nb");
+    expect(normalizeSocialRows([{ label: " GitHub ", href: " https://GITHUB.com/user " }]))
+      .toEqual([{ label: "GitHub", href: "https://github.com/user" }]);
   });
 
   it("isMediaReference accepts safe references and rejects URI schemes", () => {
@@ -156,6 +171,14 @@ describe("validateSocials", () => {
       `Add at most ${MAX_SOCIAL_LINKS} social links.`,
     );
   });
+
+  it("rejects duplicate social URLs after URL normalization", () => {
+    const errors = validateSocials([
+      { label: "GitHub", href: "https://github.com/user" },
+      { label: "Another label", href: " HTTPS://GITHUB.COM/user/ " },
+    ]);
+    expect(errors["social-1-href"]).toBe("This URL is already used by another social link.");
+  });
 });
 
 describe("validateImages", () => {
@@ -178,15 +201,6 @@ describe("validateImages", () => {
     );
   });
 
-  it("caps the number of hero images", () => {
-    const rows = Array.from({ length: MAX_HERO_IMAGES + 1 }, () => ({
-      key: "images/a.webp",
-      alt: "A",
-    }));
-    expect(validateImages(rows).images).toBe(
-      `Add at most ${MAX_HERO_IMAGES} hero images.`,
-    );
-  });
 });
 
 describe("validateExperienceForm", () => {
@@ -212,6 +226,29 @@ describe("validateExperienceForm", () => {
     expect(errors.organizationUrl).toBe(
       "Enter a full URL starting with http:// or https://.",
     );
+  });
+
+  it("rejects reversed structured periods and keeps free-form legacy periods", () => {
+    expect(validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      start: "2022-05",
+      end: "2021-12",
+    }).end).toBe("End must be the same as or later than Start.");
+    expect(validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      start: "Senior engineer",
+      end: "Current",
+    }).end).toBeUndefined();
+    expect(validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      start: "2020-02-29",
+      end: "2020-03-01",
+    }).end).toBeUndefined();
+    expect(validateExperienceForm({
+      ...VALID_EXPERIENCE,
+      start: "2020-02-30",
+      end: "Present",
+    }).start).toBe("Enter a valid year or date, or use a free-form period.");
   });
 
   it("caps highlight and tag counts and lengths", () => {

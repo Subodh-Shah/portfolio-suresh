@@ -1,21 +1,22 @@
 import { LoaderCircle, RotateCcw } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
 import { saveSiteContent } from "../../services/siteService";
 import type { SavedSite, SiteContent } from "../../types/site";
-import { mediaUrl } from "../../utils/media";
 import {
   applyBioForm,
   bioFormFromSite,
+  normalizeBioForm,
   validateBioForm,
   type BioFormValues,
   type FieldErrors,
 } from "../../utils/siteValidation";
-import { Alert } from "../components/Alert";
 import { EditorHeader } from "../components/EditorHeader";
 import { TextAreaField, TextField } from "../components/Fields";
+import { focusFirstInvalidField } from "../components/formFeedback";
 import { MediaUploadField } from "../components/MediaUploadField";
+import { useAdminToast } from "../components/Toast";
 
 interface BioEditorProps {
   site: SiteContent;
@@ -26,6 +27,8 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
   const [values, setValues] = useState<BioFormValues>(() => bioFormFromSite(site));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [activeUploads, setActiveUploads] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useAdminToast();
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
   const busy = save.status === "submitting" || activeUploads > 0;
 
@@ -59,41 +62,49 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
     event.preventDefault();
     if (busy) return;
 
-    const nextErrors = validateBioForm(values);
+    const normalizedValues = normalizeBioForm(values);
+    const nextErrors = validateBioForm(normalizedValues);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstInvalidField(formRef.current);
+      return;
+    }
 
-    const result = await save.execute(applyBioForm(site, values));
+    const result = await save.execute(applyBioForm(site, normalizedValues));
     if (result.ok) {
       onSaved(result.data);
       setValues(bioFormFromSite(result.data.site));
+      toast.show("success", "Profile saved and published.");
+    } else {
+      const fieldErrors: FieldErrors = {};
+      for (const [key, message] of Object.entries(result.error.fieldErrors ?? {})) {
+        const field = key.startsWith("bio-") ? key.slice(4) : key;
+        if (field in values) fieldErrors[field] = message;
+      }
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        focusFirstInvalidField(formRef.current);
+      }
+      toast.show("error", result.error.message);
     }
   }
-
-  const resumeResolved = mediaUrl(values.resumeKey);
 
   return (
     <section aria-labelledby="bio-editor-heading" className="panel p-5 sm:p-6">
       <EditorHeader
         id="bio-editor-heading"
-        title="Profile and contact"
-        description="Manage the portrait shown on the portfolio and the personal records people can download."
+        title="Profile"
+        description="Edit the public profile and contact details. Saving publishes changes right away."
       />
 
       <form
+        ref={formRef}
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
         noValidate
         className="mt-6 space-y-6"
       >
-        {save.error !== null && <Alert tone="error">{save.error.message}</Alert>}
-        {save.status === "success" && (
-          <Alert tone="success" onDismiss={save.reset}>
-            Bio saved. The public site shows these changes on its next load.
-          </Alert>
-        )}
-
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField
             id="bio-name"
@@ -102,7 +113,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             value={values.name}
             error={errors.name}
             disabled={busy}
-            hint="The header and footer use the first word; the hero greets with it."
+            hint="Shown at the top of the portfolio and in the footer."
             onChange={(value) => setField("name", value)}
           />
           <TextField
@@ -122,7 +133,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             error={errors.location}
             disabled={busy}
             placeholder="Nepal"
-            hint="Shown after the role as “from …”. Leave blank to hide."
+            hint="Shown with your role. Leave blank to hide."
             onChange={(value) => setField("location", value)}
           />
           <TextField
@@ -135,35 +146,36 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
             error={errors.email}
             disabled={busy}
             placeholder="hello@example.com"
-            hint="Shows the “Get in touch” button. Leave blank to hide."
+            hint="Visitors can use this to contact you. Leave blank to hide."
             onChange={(value) => setField("email", value)}
           />
           <div className="sm:col-span-2">
             <TextAreaField
               id="bio-intro"
-              label="Intro"
+              label="Introduction"
               required
               rows={5}
               value={values.intro}
               error={errors.intro}
               disabled={busy}
-              hint="Hero bio paragraph. Also used as the page meta description."
+              hint="A short introduction shown on the home page."
               onChange={(value) => setField("intro", value)}
             />
           </div>
           <div className="space-y-3 sm:col-span-2">
             <MediaUploadField
               id="bio-profile-photo-upload"
-              label="Profile photo"
+              label="Portfolio portrait"
               category="profile"
               accept="image/jpeg,image/png,image/webp,image/avif"
               value={values.profilePhotoKey}
+              fieldError={errors.profilePhotoKey}
               disabled={save.status === "submitting"}
               onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
               onUploaded={(value) => setField("profilePhotoKey", value)}
               onClear={() => setField("profilePhotoKey", "")}
             />
-            <p className="field-hint -mt-2">This portrait appears in the main portfolio photo stack.</p>
+            <p className="field-hint -mt-2">Shown beside your introduction on the home page.</p>
             <MediaUploadField
               id="bio-passport-photo-upload"
               label="Passport-size photo"
@@ -171,30 +183,27 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
               accept="image/jpeg,image/png,image/webp,image/avif"
               previewShape="passport"
               value={values.passportPhotoKey}
+              fieldError={errors.passportPhotoKey}
               disabled={save.status === "submitting"}
               onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
               onUploaded={(value) => setField("passportPhotoKey", value)}
               onClear={() => setField("passportPhotoKey", "")}
             />
-            <p className="field-hint -mt-2">Keep a separate passport-size image for applications and printing. Visitors can download it from the Records section.</p>
+            <p className="field-hint -mt-2">For forms and printing.</p>
             <MediaUploadField
               id="bio-resume-upload"
-              label="CV or resume (PDF)"
+              label="CV (PDF)"
               category="resume"
               accept="application/pdf"
               preview="document"
               value={values.resumeKey}
+              fieldError={errors.resumeKey}
               disabled={save.status === "submitting"}
               onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
               onUploaded={(value) => setField("resumeKey", value)}
               onClear={() => setField("resumeKey", "")}
             />
-            {(errors.profilePhotoKey || errors.passportPhotoKey || errors.resumeKey) && (
-              <p className="text-xs text-destructive" role="alert">
-                {errors.profilePhotoKey ?? errors.passportPhotoKey ?? errors.resumeKey}
-              </p>
-            )}
-            <p className="field-hint">Choose a new file to replace one. Clear a file only when you want it removed from the portfolio.</p>
+            <p className="field-hint">Choose another file to replace one. Save profile to publish changes. Clearing a file removes it from the site but keeps the stored copy.</p>
           </div>
           <TextField
             id="bio-footer-note"
@@ -208,13 +217,6 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
           />
         </div>
 
-        {values.resumeKey.trim() !== "" && resumeResolved === null && (
-          <p className="field-hint">
-            This relative key can’t resolve yet — set VITE_MEDIA_BASE_URL so
-            the CV link appears on the public site.
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy && (
@@ -224,7 +226,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
                 strokeWidth={1.75}
               />
             )}
-            {busy ? "Saving…" : "Save bio"}
+            {busy ? "Saving…" : "Save profile"}
           </button>
           <button
             type="button"

@@ -44,7 +44,7 @@ export function Alert({ tone, children, onDismiss }: AlertProps) {
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss message"
-          className="-m-1 shrink-0 cursor-pointer rounded-full p-1 opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="-m-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
         </button>

@@ -14,12 +14,12 @@ export function ExperienceSection({ entries }: ExperienceSectionProps) {
       className="container-page pb-20 sm:pb-28"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <h2
+        <h1
           id="experience-heading"
           className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold leading-tight tracking-[-0.02em]"
         >
           Experience
-        </h2>
+        </h1>
         {entries.length > 0 && (
           <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
             {entries.length} {entries.length === 1 ? "role" : "roles"}
@@ -54,9 +54,9 @@ export function ExperienceSection({ entries }: ExperienceSectionProps) {
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="break-words text-[1.0625rem] font-semibold leading-snug text-foreground">
+                    <h2 className="break-words text-[1.0625rem] font-semibold leading-snug text-foreground">
                       {entry.role}
-                    </h3>
+                    </h2>
 
                     <p className="mt-0.5 break-words text-sm text-muted-foreground">
                       {entry.organizationUrl !== undefined &&

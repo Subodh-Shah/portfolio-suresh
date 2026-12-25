@@ -79,6 +79,18 @@ export function createAppError(
   return Object.assign(base, { code });
 }
 
+/** Preserves every field validation message while keeping the AppError contract. */
+export function createFieldValidationError(
+  fieldErrors: Record<string, string>,
+  message = "Review the highlighted fields and try again.",
+): AppError {
+  const error = new Error(message);
+  return Object.assign(error, {
+    code: "invalid-input" as const,
+    fieldErrors: { ...fieldErrors },
+  });
+}
+
 export function toAppError(error: unknown, context?: AppErrorCode): AppError {
   if (isAppError(error)) return error;
 

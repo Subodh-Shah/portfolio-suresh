@@ -2,7 +2,6 @@ import type { ExperienceEntry, HeroImage, SiteContent, SocialLink } from "../typ
 
 /** Schema version stored on site/public; bump when the document shape changes. */
 export const SITE_SCHEMA_VERSION = 1;
-export const MAX_HERO_IMAGES = 3;
 export const MAX_SOCIAL_LINKS = 8;
 export const MAX_EXPERIENCE_ENTRIES = 20;
 
@@ -15,7 +14,7 @@ function asRecord(value: unknown): UnknownRecord | null {
 }
 
 function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "";
 }
 
 function optionalText(value: unknown): string | undefined {
@@ -64,7 +63,6 @@ function normalizeImages(value: unknown): HeroImage[] {
   if (!Array.isArray(value)) return [];
   const images: HeroImage[] = [];
   for (const item of value) {
-    if (images.length >= MAX_HERO_IMAGES) break;
     const record = asRecord(item);
     if (record === null) continue;
     const key = text(record.key);

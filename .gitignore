@@ -12,6 +12,7 @@ coverage/
 .env
 .env.local
 .env.*.local
+.dev.vars*
 !.env.example
 
 # Firebase emulator data & logs

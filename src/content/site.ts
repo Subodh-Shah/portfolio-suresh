@@ -14,7 +14,7 @@ import starterContent from "./starter-site.json";
  * file once) so new admin sessions start from the right copy.
  *
  * To serve images / CV from Backblaze B2, replace the local "/placeholders/..."
- * paths with relative keys such as "images/portrait-1.webp" / "cv/suresh-cv.pdf"
- * and set VITE_MEDIA_BASE_URL.
+ * paths with relative keys such as "public/portfolio/profile/2026/06/<uuid>.webp"
+ * and use the signed `/api/media/download` Pages Function route.
  */
 export const starterSite: SiteContent = starterContent;

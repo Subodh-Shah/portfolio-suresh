@@ -13,6 +13,8 @@ export type AppErrorCode =
 export interface AppError extends Error {
   code: AppErrorCode;
   cause?: unknown;
+  /** Optional field-addressed validation details for forms; absent on global errors. */
+  fieldErrors?: Record<string, string>;
 }
 
 export type AsyncStatus = "loading" | "success" | "empty" | "error";

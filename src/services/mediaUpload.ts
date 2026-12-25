@@ -1,74 +1,65 @@
-import {
-  getDownloadURL,
-  ref,
-  uploadBytesResumable,
-  type UploadTaskSnapshot,
-} from "firebase/storage";
-
-import { getFirebaseStorage } from "../config/firebaseStorage";
+import { getFirebaseAuth } from "../config/firebaseAuth";
 import { createAppError, toAppError } from "../utils/firebaseErrors";
+import type { MediaUploadCategory } from "./mediaFilePolicy";
+import { validateMediaFile } from "./mediaFilePolicy";
 
-export type MediaUploadCategory = "profile" | "passport" | "resume" | "hero";
+export { validateMediaFile } from "./mediaFilePolicy";
+export type { MediaUploadCategory } from "./mediaFilePolicy";
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_RESUME_BYTES = 20 * 1024 * 1024;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-
-export function validateMediaFile(
-  file: Pick<File, "type" | "size">,
-  category: MediaUploadCategory,
-): void {
-  const valid = category === "resume"
-    ? file.type === "application/pdf" && file.size <= MAX_RESUME_BYTES
-    : IMAGE_TYPES.has(file.type) && file.size <= MAX_IMAGE_BYTES;
-
-  if (!valid) {
-    const message = category === "resume"
-      ? "Choose a PDF file up to 20 MB."
-      : "Choose a JPEG, PNG, WebP, or AVIF image up to 10 MB.";
-    throw createAppError("invalid-input", message);
-  }
+interface UploadResponse {
+  key: string;
+  contentType: string;
 }
 
-function safeFileName(file: File): string {
-  const extension = file.name.includes(".") ? file.name.split(".").pop() : undefined;
-  const suffix = extension?.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
-  return `${crypto.randomUUID()}${suffix ? `.${suffix}` : ""}`;
-}
-
-/** Uploads a locally selected portfolio file and returns its public download URL. */
+/** Authenticated upload through Pages Functions; server verifies bytes before it writes to B2. */
 export function uploadMediaFile(
   file: File,
   category: MediaUploadCategory,
   onProgress?: (progress: number) => void,
 ): Promise<string> {
-  validateMediaFile(file, category);
+  return (async () => {
+    const contentType = await validateMediaFile(file, category);
+    const user = getFirebaseAuth().currentUser;
+    if (user === null) {
+      throw createAppError("unauthenticated", "Sign in before uploading a file.");
+    }
 
-  const folder = category === "hero" ? "images" : category;
-  const storage = getFirebaseStorage();
-  const task = uploadBytesResumable(
-    ref(storage, `${folder}/${safeFileName(file)}`),
-    file,
-    {
-      contentType: file.type,
-      ...(category === "resume" || category === "passport" || category === "profile"
-        ? { contentDisposition: "attachment" }
-        : {}),
-    },
-  );
+    const token = await user.getIdToken();
+    onProgress?.(0.05);
+    const response = await fetch("/api/media/upload", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": contentType,
+        "X-Media-Category": category,
+      },
+      body: file,
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({})) as { code?: string; error?: string };
+      const storageFull = response.status === 507 || body.code === "storage-full";
+      const code = response.status === 401
+        ? "unauthenticated"
+        : response.status === 403
+          ? "permission-denied"
+          : storageFull
+            ? "quota"
+            : response.status < 500
+              ? "invalid-input"
+              : "unavailable";
+      throw createAppError(
+        code,
+        body.error ?? (storageFull
+          ? "Backblaze storage is full. Free storage or adjust the account cap, then try again."
+          : "Could not upload this file."),
+      );
+    }
 
-  return new Promise((resolve, reject) => {
-    task.on(
-      "state_changed",
-      (snapshot: UploadTaskSnapshot) => {
-        onProgress?.(snapshot.bytesTransferred / snapshot.totalBytes);
-      },
-      (error: Error) => reject(toAppError(error)),
-      () => {
-        void getDownloadURL(task.snapshot.ref).then(resolve, (error: unknown) => {
-          reject(toAppError(error));
-        });
-      },
-    );
+    const uploaded = await response.json() as UploadResponse;
+    onProgress?.(1);
+    return uploaded.key;
+  })().catch((error: unknown) => {
+    if (error instanceof Error && "code" in error) throw error;
+    throw toAppError(error);
   });
 }

@@ -54,7 +54,7 @@ export function SignOutButton({ variant = "header" }: SignOutButtonProps) {
     <div className="relative">
       <button
         type="button"
-        className="inline-flex size-10 cursor-pointer items-center justify-center gap-1.5 rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 sm:w-auto sm:px-3"
+        className="inline-flex size-11 cursor-pointer items-center justify-center gap-1.5 rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 sm:w-auto sm:px-3"
         disabled={submitting}
         onClick={() => {
           void handleSignOut();

@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "../hooks/useAuth";
 import type { AppError } from "../types/common";
 import { AdminLogin } from "./AdminLogin";
 import { AdminWorkspace } from "./AdminWorkspace";
+import { AdminToastProvider } from "./components/Toast";
 import { SignOutButton } from "./components/SignOutButton";
 
 /**
@@ -191,8 +192,10 @@ export default function AdminApp() {
   }
 
   return (
-    <AuthProvider>
-      <AdminGate />
-    </AuthProvider>
+    <AdminToastProvider>
+      <AuthProvider>
+        <AdminGate />
+      </AuthProvider>
+    </AdminToastProvider>
   );
 }

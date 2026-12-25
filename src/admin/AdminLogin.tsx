@@ -1,5 +1,5 @@
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { isEmulatorMode } from "../config/firebase";
 import { useAuth } from "../hooks/useAuth";
@@ -9,8 +9,9 @@ import {
   requiredError,
   type FieldErrors,
 } from "../utils/siteValidation";
-import { Alert } from "./components/Alert";
 import { TextField } from "./components/Fields";
+import { focusFirstInvalidField } from "./components/formFeedback";
+import { useAdminToast } from "./components/Toast";
 
 /**
  * /admin sign-in screen. Sign-in proves identity; admin authorization is
@@ -21,28 +22,31 @@ export function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useAdminToast();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (submitting) return;
-    setFormError(null);
-
     const errors: FieldErrors = {};
     const emailProblem = emailError("Email", email);
     const passwordProblem = requiredError("Password", password);
     if (emailProblem !== null) errors.email = emailProblem;
     if (passwordProblem !== null) errors.password = passwordProblem;
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalidField(formRef.current);
+      return;
+    }
 
     setSubmitting(true);
     try {
       await signIn(email.trim(), password);
       // On success AuthProvider transitions the gate away from this screen.
     } catch (error) {
-      setFormError(
+      toast.show(
+        "error",
         isAppError(error) ? error.message : "Unable to sign in. Please try again.",
       );
       setSubmitting(false);
@@ -64,19 +68,18 @@ export function AdminLogin() {
             Sign in
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Manage the profile, records, photos, links, and experience shown on the
-            public portfolio.
+            Manage the public profile, photos, links, and experience. Saved
+            changes and listed files are visible to visitors.
           </p>
 
           <form
+            ref={formRef}
             onSubmit={(event) => {
               void handleSubmit(event);
             }}
             noValidate
             className="mt-7 space-y-5"
           >
-            {formError !== null && <Alert tone="error">{formError}</Alert>}
-
             <TextField
               id="login-email"
               label="Email"
@@ -89,7 +92,13 @@ export function AdminLogin() {
               disabled={submitting}
               onChange={(value) => {
                 setEmail(value);
-                if (formError !== null) setFormError(null);
+                if (fieldErrors.email !== undefined) {
+                  setFieldErrors((current) => {
+                    const next = { ...current };
+                    delete next.email;
+                    return next;
+                  });
+                }
               }}
             />
 
@@ -104,7 +113,13 @@ export function AdminLogin() {
               disabled={submitting}
               onChange={(value) => {
                 setPassword(value);
-                if (formError !== null) setFormError(null);
+                if (fieldErrors.password !== undefined) {
+                  setFieldErrors((current) => {
+                    const next = { ...current };
+                    delete next.password;
+                    return next;
+                  });
+                }
               }}
             />
 
@@ -142,7 +157,7 @@ export function AdminLogin() {
         <p className="mt-5 text-center">
           <a
             href="/"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <ArrowLeft aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
             Back to public site

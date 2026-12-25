@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, X } from "lucide-react";
+import { ArrowRight, BookOpen, Settings2, X } from "lucide-react";
 
 interface BookContentsProps {
   activePath: string;
@@ -10,25 +10,25 @@ const CHAPTERS = [
   {
     path: "/",
     folio: "01",
-    title: "The opening",
-    note: "A note from Suresh",
+    title: "Profile",
+    note: "Introduction and contact",
   },
   {
     path: "/records",
-    folio: "12",
-    title: "Personal records",
-    note: "Documents to keep close",
+    folio: "02",
+    title: "Documents",
+    note: "Public downloads",
   },
   {
     path: "/gallery",
-    folio: "24",
-    title: "The gallery",
-    note: "Images and keepsakes",
+    folio: "03",
+    title: "Photos",
+    note: "Portfolio and portrait photos",
   },
   {
     path: "/experience",
-    folio: "38",
-    title: "Work and experience",
+    folio: "04",
+    title: "Experience",
     note: "A record of the journey",
   },
 ] as const;
@@ -91,7 +91,7 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
 
   function chapterList(compact = false) {
     return (
-      <ol className="mt-5 space-y-1" aria-label="Chapters">
+      <ol className="mt-5 space-y-1" aria-label="Portfolio sections">
         {CHAPTERS.map((chapter) => {
           const isActive = chapter.path === active;
           return (
@@ -102,12 +102,12 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
                 onClick={() => navigate(chapter.path)}
                 className={`group flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   isActive
-                    ? "bg-muted text-foreground"
+                    ? "bg-accent/10 text-accent"
                     : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                 }`}
               >
                 <span
-                  className={`w-7 shrink-0 font-mono text-[0.68rem] tabular-nums ${isActive ? "text-foreground" : "text-muted-foreground/70"}`}
+                  className={`w-7 shrink-0 font-mono text-xs tabular-nums ${isActive ? "text-accent" : "text-muted-foreground/70"}`}
                   aria-hidden="true"
                 >
                   {chapter.folio}
@@ -118,11 +118,11 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
                       {chapter.title}
                     </span>
                     {isActive && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />
+                      <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                     )}
                   </span>
                   {!compact && (
-                    <span className="mt-1 block truncate text-[0.68rem] leading-tight text-muted-foreground">
+                    <span className="mt-1 block truncate text-xs leading-tight text-muted-foreground">
                       {chapter.note}
                     </span>
                   )}
@@ -141,22 +141,26 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
   return (
     <>
       <aside
-        aria-label="Book contents"
+        aria-label="Portfolio contents"
         className="fixed right-5 top-1/2 z-30 hidden w-[15.5rem] -translate-y-1/2 rounded-2xl border border-border/80 bg-card/90 p-4 shadow-xl shadow-foreground/5 backdrop-blur-md lg:block"
       >
         <div className="flex items-center gap-2 border-b border-border/70 px-2 pb-3">
           <BookOpen aria-hidden="true" className="size-4 text-muted-foreground" strokeWidth={1.7} />
           <div>
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              At a glance
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Navigate
             </p>
             <h2 className="font-serif text-lg font-semibold leading-tight">Contents</h2>
           </div>
         </div>
         {chapterList()}
         <p className="mt-3 border-t border-border/70 px-2 pt-3 font-serif text-xs italic text-muted-foreground">
-          A personal volume · {CHAPTERS.length} chapters
+          {CHAPTERS.length} sections
         </p>
+        <a href="/admin" className="btn btn-secondary mt-3 w-full justify-center">
+          <Settings2 aria-hidden="true" className="size-4" />
+          Admin
+        </a>
       </aside>
 
       <button
@@ -193,8 +197,8 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted-foreground/30" aria-hidden="true" />
             <div className="flex items-start justify-between border-b border-border/70 pb-4">
               <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  A personal volume
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  Portfolio sections
                 </p>
                 <h2 id="book-contents-heading" className="mt-1 font-serif text-2xl font-semibold">
                   Contents
@@ -208,12 +212,16 @@ export function BookContents({ activePath, onNavigate }: BookContentsProps) {
                   setOpen(false);
                   triggerRef.current?.focus();
                 }}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X aria-hidden="true" className="size-5" strokeWidth={1.7} />
               </button>
             </div>
             {chapterList(true)}
+            <a href="/admin" className="btn btn-secondary mt-3 w-full justify-center">
+              <Settings2 aria-hidden="true" className="size-4" />
+              Admin
+            </a>
           </section>
         </div>
       )}

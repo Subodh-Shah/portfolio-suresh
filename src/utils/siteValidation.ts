@@ -1,7 +1,6 @@
 import type { ExperienceEntry, HeroImage, SiteContent, SocialLink } from "../types/site";
 import {
   MAX_EXPERIENCE_ENTRIES,
-  MAX_HERO_IMAGES,
   MAX_SOCIAL_LINKS,
 } from "./siteContent";
 
@@ -9,7 +8,6 @@ import {
 // The values themselves are defined alongside content normalization.
 export {
   MAX_EXPERIENCE_ENTRIES,
-  MAX_HERO_IMAGES,
   MAX_SOCIAL_LINKS,
 } from "./siteContent";
 
@@ -67,6 +65,11 @@ export function isBlank(value: string | null | undefined): boolean {
   return value === null || value === undefined || value.trim() === "";
 }
 
+/** Normalizes form text before it is validated, compared, or persisted. */
+export function normalizeFormText(value: string): string {
+  return value.replace(/\r\n?/g, "\n").trim();
+}
+
 export function requiredError(label: string, value: string): string | null {
   return isBlank(value) ? `${label} is required.` : null;
 }
@@ -101,9 +104,23 @@ export function isHttpUrl(value: string): boolean {
   if (trimmed === "" || /\s/.test(trimmed)) return false;
   try {
     const url = new URL(trimmed);
-    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname !== "" && url.username === "" && url.password === "";
   } catch {
     return false;
+  }
+}
+
+/** Canonical URL for saves and duplicate checks; invalid values are only trimmed. */
+export function normalizeHttpUrl(value: string): string {
+  const trimmed = normalizeFormText(value);
+  if (!isHttpUrl(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    url.hostname = url.hostname.toLowerCase();
+    return url.toString();
+  } catch {
+    return trimmed;
   }
 }
 
@@ -161,7 +178,7 @@ export function compactErrors(
 }
 
 export function bioFormFromSite(site: SiteContent): BioFormValues {
-  return {
+  return normalizeBioForm({
     name: site.name,
     role: site.role,
     location: site.location,
@@ -171,22 +188,37 @@ export function bioFormFromSite(site: SiteContent): BioFormValues {
     passportPhotoKey: site.passportPhotoKey ?? "",
     resumeKey: site.resumeKey ?? "",
     footerNote: site.footerNote ?? "",
+  });
+}
+
+export function normalizeBioForm(values: BioFormValues): BioFormValues {
+  return {
+    name: normalizeFormText(values.name),
+    role: normalizeFormText(values.role),
+    location: normalizeFormText(values.location),
+    intro: normalizeFormText(values.intro),
+    email: normalizeFormText(values.email),
+    profilePhotoKey: normalizeFormText(values.profilePhotoKey),
+    passportPhotoKey: normalizeFormText(values.passportPhotoKey),
+    resumeKey: normalizeFormText(values.resumeKey),
+    footerNote: normalizeFormText(values.footerNote),
   };
 }
 
 export function applyBioForm(site: SiteContent, values: BioFormValues): SiteContent {
+  const normalized = normalizeBioForm(values);
   const next: SiteContent = {
     ...site,
-    name: values.name.trim(),
-    role: values.role.trim(),
-    location: values.location.trim(),
-    intro: values.intro.trim(),
+    name: normalized.name,
+    role: normalized.role,
+    location: normalized.location,
+    intro: normalized.intro,
   };
-  const email = values.email.trim();
-  const profilePhotoKey = values.profilePhotoKey.trim();
-  const passportPhotoKey = values.passportPhotoKey.trim();
-  const resumeKey = values.resumeKey.trim();
-  const footerNote = values.footerNote.trim();
+  const email = normalized.email;
+  const profilePhotoKey = normalized.profilePhotoKey;
+  const passportPhotoKey = normalized.passportPhotoKey;
+  const resumeKey = normalized.resumeKey;
+  const footerNote = normalized.footerNote;
   if (email !== "") next.email = email;
   else delete next.email;
   if (profilePhotoKey !== "") next.profilePhotoKey = profilePhotoKey;
@@ -201,31 +233,32 @@ export function applyBioForm(site: SiteContent, values: BioFormValues): SiteCont
 }
 
 export function validateBioForm(values: BioFormValues): FieldErrors {
-  const resumeKey = values.resumeKey.trim();
+  const normalized = normalizeBioForm(values);
+  const resumeKey = normalized.resumeKey;
   return compactErrors({
     name:
-      requiredError("Name", values.name) ??
-      maxLengthError("Name", values.name, LIMITS.name),
+      requiredError("Name", normalized.name) ??
+      maxLengthError("Name", normalized.name, LIMITS.name),
     role:
-      requiredError("Role", values.role) ??
-      maxLengthError("Role", values.role, LIMITS.role),
-    location: maxLengthError("Location", values.location, LIMITS.location),
+      requiredError("Role", normalized.role) ??
+      maxLengthError("Role", normalized.role, LIMITS.role),
+    location: maxLengthError("Location", normalized.location, LIMITS.location),
     intro:
-      requiredError("Intro", values.intro) ??
-      maxLengthError("Intro", values.intro, LIMITS.intro),
+      requiredError("Intro", normalized.intro) ??
+      maxLengthError("Intro", normalized.intro, LIMITS.intro),
     email:
-      optionalEmailError("Email", values.email) ??
-      maxLengthError("Email", values.email, LIMITS.email),
+      maxLengthError("Email", normalized.email, LIMITS.email) ??
+      optionalEmailError("Email", normalized.email),
     profilePhotoKey:
-      maxLengthError("Profile photo", values.profilePhotoKey, LIMITS.mediaKey) ??
-      (values.profilePhotoKey.trim() !== "" &&
-      !isMediaReference(values.profilePhotoKey)
+      maxLengthError("Profile photo", normalized.profilePhotoKey, LIMITS.mediaKey) ??
+      (normalized.profilePhotoKey !== "" &&
+      !isMediaReference(normalized.profilePhotoKey)
         ? "Profile photo must be a B2 object key, a root-relative path, or an https URL."
         : null),
     passportPhotoKey:
-      maxLengthError("Passport-size photo", values.passportPhotoKey, LIMITS.mediaKey) ??
-      (values.passportPhotoKey.trim() !== "" &&
-      !isMediaReference(values.passportPhotoKey)
+      maxLengthError("Passport-size photo", normalized.passportPhotoKey, LIMITS.mediaKey) ??
+      (normalized.passportPhotoKey !== "" &&
+      !isMediaReference(normalized.passportPhotoKey)
         ? "Passport-size photo must be a B2 object key, a root-relative path, or an https URL."
         : null),
     resumeKey:
@@ -233,30 +266,56 @@ export function validateBioForm(values: BioFormValues): FieldErrors {
       (resumeKey !== "" && !isMediaReference(resumeKey)
         ? "Resume key must be a B2 object key, a root-relative path, or an https URL."
         : null),
-    footerNote: maxLengthError("Footer note", values.footerNote, LIMITS.footerNote),
+    footerNote: maxLengthError("Footer note", normalized.footerNote, LIMITS.footerNote),
   });
+}
+
+/** Normalizes each row without dropping blank rows, preserving field-error indices. */
+export function normalizeSocialRows(socials: SocialLink[]): SocialLink[] {
+  return socials.map((social) => ({
+    label: normalizeFormText(social.label),
+    href: normalizeHttpUrl(social.href),
+  }));
+}
+
+/** Normalizes image keys and alt text without dropping rows or changing error indexes. */
+export function normalizeImageRows(images: HeroImage[]): HeroImage[] {
+  return images.map((image) => ({
+    key: normalizeFormText(image.key),
+    alt: normalizeFormText(image.alt),
+  }));
 }
 
 /** Validates rows after removing fully blank "add new" rows. */
 export function validateSocials(socials: SocialLink[]): FieldErrors {
   const entries: Record<string, string | null> = {};
-  if (socials.length > MAX_SOCIAL_LINKS) {
+  const normalized = normalizeSocialRows(socials);
+  const populated = normalized.filter((social) => social.label !== "" || social.href !== "");
+  if (populated.length > MAX_SOCIAL_LINKS) {
     entries.socials = `Add at most ${MAX_SOCIAL_LINKS} social links.`;
   }
-  socials.forEach((social, index) => {
-    const label = social.label.trim();
-    const href = social.href.trim();
+  const seenUrls = new Set<string>();
+  normalized.forEach((social, index) => {
+    const label = social.label;
+    const href = social.href;
     if (label === "" && href === "") return;
     entries[`social-${index}-label`] =
       requiredError("Label", label) ??
       maxLengthError("Label", label, LIMITS.socialLabel);
-    entries[`social-${index}-href`] = isBlank(href)
+    let hrefError = isBlank(href)
       ? "URL is required."
       : href.length > LIMITS.url
         ? `URL must be ${LIMITS.url} characters or fewer.`
         : !isHttpUrl(href)
           ? "Enter a full URL starting with http:// or https://."
           : null;
+    if (hrefError === null) {
+      const parsed = new URL(href);
+      const canonical = `${parsed.origin.toLowerCase()}${parsed.pathname.replace(/\/+$/, "") || "/"}${parsed.search}${parsed.hash}`;
+      if (seenUrls.has(canonical)) hrefError = "This URL is already used by another social link.";
+      else seenUrls.add(canonical);
+    }
+    entries[`social-${index}-href`] = hrefError;
   });
   return compactErrors(entries);
 }
@@ -264,12 +323,9 @@ export function validateSocials(socials: SocialLink[]): FieldErrors {
 /** Validates rows after removing fully blank "add new" rows. */
 export function validateImages(images: HeroImage[]): FieldErrors {
   const entries: Record<string, string | null> = {};
-  if (images.length > MAX_HERO_IMAGES) {
-    entries.images = `Add at most ${MAX_HERO_IMAGES} hero images.`;
-  }
-  images.forEach((image, index) => {
-    const key = image.key.trim();
-    const alt = image.alt.trim();
+  normalizeImageRows(images).forEach((image, index) => {
+    const key = image.key;
+    const alt = image.alt;
     if (key === "" && alt === "") return;
     if (key === "") {
       entries[`image-${index}-key`] = "Image key is required.";
@@ -288,7 +344,7 @@ export function validateImages(images: HeroImage[]): FieldErrors {
 }
 
 export function experienceFormFromEntry(entry: ExperienceEntry): ExperienceFormValues {
-  return {
+  return normalizeExperienceForm({
     role: entry.role,
     organization: entry.organization,
     organizationUrl: entry.organizationUrl ?? "",
@@ -298,6 +354,20 @@ export function experienceFormFromEntry(entry: ExperienceEntry): ExperienceFormV
     summary: entry.summary ?? "",
     highlights: (entry.highlights ?? []).join("\n"),
     tags: (entry.tags ?? []).join(", "),
+  });
+}
+
+export function normalizeExperienceForm(values: ExperienceFormValues): ExperienceFormValues {
+  return {
+    role: normalizeFormText(values.role),
+    organization: normalizeFormText(values.organization),
+    organizationUrl: normalizeHttpUrl(values.organizationUrl),
+    location: normalizeFormText(values.location),
+    start: normalizeFormText(values.start),
+    end: normalizeFormText(values.end),
+    summary: normalizeFormText(values.summary),
+    highlights: normalizeFormText(values.highlights),
+    tags: normalizeFormText(values.tags),
   };
 }
 
@@ -305,18 +375,19 @@ export function buildExperienceEntry(
   values: ExperienceFormValues,
   id: string,
 ): ExperienceEntry {
+  const normalized = normalizeExperienceForm(values);
   const entry: ExperienceEntry = {
     id,
-    role: values.role.trim(),
-    organization: values.organization.trim(),
-    start: values.start.trim(),
-    end: values.end.trim(),
+    role: normalized.role,
+    organization: normalized.organization,
+    start: normalized.start,
+    end: normalized.end,
   };
-  const organizationUrl = values.organizationUrl.trim();
-  const location = values.location.trim();
-  const summary = values.summary.trim();
-  const highlights = parseLines(values.highlights);
-  const tags = parseTags(values.tags);
+  const organizationUrl = normalized.organizationUrl;
+  const location = normalized.location;
+  const summary = normalized.summary;
+  const highlights = parseLines(normalized.highlights);
+  const tags = parseTags(normalized.tags);
   if (organizationUrl !== "") entry.organizationUrl = organizationUrl;
   if (location !== "") entry.location = location;
   if (summary !== "") entry.summary = summary;
@@ -326,9 +397,10 @@ export function buildExperienceEntry(
 }
 
 export function validateExperienceForm(values: ExperienceFormValues): FieldErrors {
-  const highlights = parseLines(values.highlights);
-  const tags = parseTags(values.tags);
-  const organizationUrl = values.organizationUrl.trim();
+  const normalized = normalizeExperienceForm(values);
+  const highlights = parseLines(normalized.highlights);
+  const tags = parseTags(normalized.tags);
+  const organizationUrl = normalized.organizationUrl;
 
   let highlightsError: string | null = null;
   if (highlights.length > LIMITS.highlightsPerRole) {
@@ -352,28 +424,84 @@ export function validateExperienceForm(values: ExperienceFormValues): FieldError
 
   return compactErrors({
     role:
-      requiredError("Role", values.role) ??
-      maxLengthError("Role", values.role, LIMITS.experienceRole),
+      requiredError("Role", normalized.role) ??
+      maxLengthError("Role", normalized.role, LIMITS.experienceRole),
     organization:
-      requiredError("Organization", values.organization) ??
-      maxLengthError("Organization", values.organization, LIMITS.organization),
+      requiredError("Organization", normalized.organization) ??
+      maxLengthError("Organization", normalized.organization, LIMITS.organization),
     organizationUrl:
       organizationUrl.length > LIMITS.url
         ? `Organization URL must be ${LIMITS.url} characters or fewer.`
         : organizationUrl !== "" && !isHttpUrl(organizationUrl)
           ? "Enter a full URL starting with http:// or https://."
           : null,
-    location: maxLengthError("Location", values.location, LIMITS.experienceLocation),
+    location: maxLengthError("Location", normalized.location, LIMITS.experienceLocation),
     start:
-      requiredError("Start", values.start) ??
-      maxLengthError("Start", values.start, LIMITS.period),
+      requiredError("Start", normalized.start) ??
+      maxLengthError("Start", normalized.start, LIMITS.period) ??
+      invalidStructuredPeriodError(normalized.start),
     end:
-      requiredError("End", values.end) ??
-      maxLengthError("End", values.end, LIMITS.period),
-    summary: maxLengthError("Summary", values.summary, LIMITS.summary),
+      requiredError("End", normalized.end) ??
+      maxLengthError("End", normalized.end, LIMITS.period) ??
+      invalidStructuredPeriodError(normalized.end) ??
+      experiencePeriodOrderError(normalized.start, normalized.end),
+    summary: maxLengthError("Summary", normalized.summary, LIMITS.summary),
     highlights: highlightsError,
     tags: tagsError,
   });
+}
+
+interface StructuredPeriod {
+  precision: "year" | "month" | "day";
+  ordinal: number;
+}
+
+/** Compare only exact YYYY, YYYY-MM, or valid YYYY-MM-DD values. Free-form legacy periods remain accepted. */
+function parseStructuredPeriod(value: string): StructuredPeriod | null {
+  const yearOnly = /^(\d{4})$/.exec(value);
+  if (yearOnly !== null) {
+    const year = Number(yearOnly[1]);
+    return year >= 1000 ? { precision: "year", ordinal: year } : null;
+  }
+  const yearMonth = /^(\d{4})-(\d{2})$/.exec(value);
+  if (yearMonth !== null) {
+    const year = Number(yearMonth[1]);
+    const month = Number(yearMonth[2]);
+    if (year >= 1000 && month >= 1 && month <= 12) {
+      return { precision: "month", ordinal: year * 12 + month };
+    }
+    return null;
+  }
+  const fullDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (fullDate === null) return null;
+  const year = Number(fullDate[1]);
+  const month = Number(fullDate[2]);
+  const day = Number(fullDate[3]);
+  if (year < 1000) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+  return { precision: "day", ordinal: date.getTime() };
+}
+
+function invalidStructuredPeriodError(value: string): string | null {
+  if (!/^\d{4}(?:-\d{2})(?:-\d{2})?$/.test(value) && !/^\d{4}$/.test(value)) {
+    return null;
+  }
+  return parseStructuredPeriod(value) === null
+    ? "Enter a valid year or date, or use a free-form period."
+    : null;
+}
+
+function experiencePeriodOrderError(start: string, end: string): string | null {
+  if (end.toLowerCase() === "present") return null;
+  const first = parseStructuredPeriod(start);
+  const last = parseStructuredPeriod(end);
+  if (first === null || last === null || first.precision !== last.precision) return null;
+  return last.ordinal < first.ordinal
+    ? "End must be the same as or later than Start."
+    : null;
 }
 
 /**

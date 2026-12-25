@@ -4,13 +4,13 @@ A responsive, monochrome digital book for Suresh with a private editing area. Th
 public site reads its content from Firestore and presents the opening, records,
 gallery, and experience as chapters. An authorized family member can manage the
 bio, work photos, social links, experience, profile portrait, passport-size
-photo, and CV at `/admin`. Local file uploads use Firebase Storage; existing
-Backblaze B2 media keys remain supported.
+photo, and CV at `/admin`. Files upload to a private Backblaze B2 bucket through
+Cloudflare Pages Functions; Firebase Storage is not used.
 
 ## Stack
 
 - React 19, TypeScript, Vite 8, and Tailwind CSS 4
-- Firebase Authentication (email/password), Cloud Firestore, and Cloud Storage
+- Firebase Authentication (email/password), Cloud Firestore, Backblaze B2, and Cloudflare Pages Functions
 - Inter Variable and Source Serif 4 Variable, self-hosted via Fontsource
 - Vitest for unit tests and Firestore rules tests
 
@@ -72,10 +72,9 @@ Firestore data. Emulator data is separate from production data.
 ## Firebase project setup
 
 For a deployed site, create a Firebase project and register a Web app. Enable
-Email/Password sign-in in Authentication, create the Firestore database, and
-enable Firebase Storage. Set up Storage billing if the Firebase console
-requires it. Deploy the Firestore and Storage security rules from this repo
-before using the CMS.
+Email/Password sign-in in Authentication and create the Firestore database.
+This project stores media in a private Backblaze B2 bucket, so Firebase Storage
+is not part of the upload flow. Deploy the Firestore rules before using the CMS.
 
 Copy `.env.example` to `.env.local` and fill in the public Web app settings from
 Firebase Console → Project settings → Your apps:
@@ -88,6 +87,7 @@ VITE_FIREBASE_PROJECT_ID=your-project
 VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
+VITE_MEDIA_SIGNED_ENDPOINT=/api/media/download
 VITE_MEDIA_BASE_URL=
 ```
 
@@ -117,39 +117,46 @@ credentials.
 
 ## Media and uploads
 
-In `/admin`, select a local profile photo, a separate passport-size photo, a CV
-PDF, or work images. The browser
-uploads the file to Firebase Storage and saves its resulting URL in the site
-content. Storage objects are publicly readable so portfolio visitors can view
-and download them. Create, replace, and delete operations require an
-authenticated user whose `admins/{uid}` Firestore document has `role: "admin"`.
-The rules allow JPEG, PNG, WebP, or AVIF profile, passport, and work images up
-to 10 MiB, and PDF resumes up to 20 MiB. Other paths and file types are denied. The client
-repeats the type and size checks to give immediate feedback.
-The rules check uploaded MIME metadata rather than inspecting file bytes.
-Newly uploaded profile photos, passport-size photos, and CVs use attachment
-metadata so visitors can download them. The public Records section distinguishes
-the profile portrait, passport-size photo, and CV; work photos appear in a
-separate gallery with open and download controls. Removing a file from the
-portfolio clears its content reference; it does not delete the Storage object.
+The admin sends uploads through a Cloudflare Pages Function after Firebase
+admin authentication. The function checks the file's actual header signature
+and size, then signs and sends the file to the private Backblaze B2 bucket. Each
+JPEG, PNG, WebP, or AVIF image is limited to 5 MiB; each PDF is limited to 10
+MiB. If Backblaze rejects an upload because its storage cap has been reached,
+the admin shows a toast with next steps. The browser never receives the B2
+application key. The bucket-restricted key needs `readFiles` and `writeFiles`
+capabilities.
 
-The Storage emulator runs at `127.0.0.1:9199` with the other local emulators.
-`npm run test:rules` starts Firestore and Storage emulators and runs both the
-Firestore and Storage rules suites.
+New uploads use keys like
+`public/portfolio/profile/2026/06/<uuid>.webp`,
+`public/portfolio/passport-photo/2026/06/<uuid>.jpg`, or
+`public/portfolio/cv/2026/06/<uuid>.pdf`. UUID filenames avoid personal details
+and collisions; the category and UTC year/month keep the bucket organized.
+Existing `images/`, `profile/`, `passport/`, and `resume/` keys remain readable.
+The Firestore document stores those keys. Public pages request a short-lived
+signed GET through `/api/media/download`; that route only signs keys present in
+the public `site/public` document. As currently designed, media
+listed there—including the passport-size photo and CV—is available to site
+visitors. Keep sensitive files out of the public document until the site has a
+separate private-record access model.
 
-Existing content can continue to reference public Backblaze B2 object keys.
-Set `VITE_MEDIA_BASE_URL` to the public bucket base URL (or CDN/custom domain),
-without a trailing slash. For example:
+For local Pages Functions development, add the bucket name, region, endpoint,
+and B2 application key ID/value to the ignored `.env.local`, then run:
 
-```dotenv
-VITE_MEDIA_BASE_URL=https://f000.backblazeb2.com/file/portfolio-suresh-media
+```bash
+npm run build
+npm run pages:dev
 ```
 
-Use relative keys such as `images/portrait.webp` or `cv/suresh-cv.pdf` for B2
-media. This base URL is public by design; never expose B2 credentials. Root
-relative paths can be used for bundled local assets. The CV is offered as a
-download from the public portfolio, and public image links can be opened for
-viewing or saving.
+The default Backblaze S3 endpoint is `https://s3.<region>.backblazeb2.com`.
+`B2_S3_ENDPOINT` can be left empty to derive it from `B2_REGION`. For Cloudflare
+Pages, set the same variables under **Settings → Variables and Secrets**; save
+`B2_APPLICATION_KEY` as an encrypted Secret. Never use a `VITE_` name for B2
+credentials. Keep `VITE_MEDIA_BASE_URL` empty for a private bucket.
+
+Configure the private B2 bucket's CORS policy to allow `GET` from the
+production Pages origin and local Pages dev origin. The Gallery's browser-based
+ZIP downloads need CORS on `GET`; uploads go through Pages Functions. Set the
+actual Cloudflare domains after creating the Pages project.
 
 ## Commands
 
@@ -160,6 +167,7 @@ npm run test:unit
 npm run test:rules
 npm run build
 npm run preview
+npm run pages:dev
 ```
 
 `test:rules` starts the Firestore and Storage emulators for its test run. The
@@ -199,6 +207,8 @@ Cloudflare Pages, configure an SPA fallback to `/index.html`.
 src/
   admin/       Admin login, workspace, and content editors
   components/  Book navigation, chapters, gallery, and status states
+  functions/   Cloudflare Pages media signing endpoints
+  functions-lib/ Worker-safe Firebase authorization and B2 signing helpers
   config/      Firebase app and Auth setup
   content/     Starter public content
   hooks/       Async state, mutations, and auth

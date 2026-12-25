@@ -1,17 +1,18 @@
 import { ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
 import { saveSiteContent } from "../../services/siteService";
 import type { SavedSite, SiteContent } from "../../types/site";
 import { createId } from "../../utils/ids";
 import { mediaUrl } from "../../utils/media";
-import { MAX_HERO_IMAGES } from "../../utils/siteContent";
-import { validateImages, type FieldErrors } from "../../utils/siteValidation";
-import { Alert } from "../components/Alert";
+import { normalizeImageRows, validateImages, type FieldErrors } from "../../utils/siteValidation";
+import { AdminDialog } from "../components/AdminDialog";
 import { EditorHeader } from "../components/EditorHeader";
 import { TextField } from "../components/Fields";
+import { focusFirstInvalidField } from "../components/formFeedback";
 import { MediaUploadField } from "../components/MediaUploadField";
+import { useAdminToast } from "../components/Toast";
 
 interface ImageRow {
   uid: string;
@@ -35,7 +36,11 @@ interface ImagesEditorProps {
 export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
   const [rows, setRows] = useState<ImageRow[]>(() => rowsFromSite(site));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [draft, setDraft] = useState<ImageRow | null>(null);
+  const [draftErrors, setDraftErrors] = useState<FieldErrors>({});
   const [activeUploads, setActiveUploads] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useAdminToast();
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
   const busy = save.status === "submitting" || activeUploads > 0;
 
@@ -52,18 +57,59 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
     setRows((current) =>
       current.map((row) => (row.uid === uid ? { ...row, ...patch } : row)),
     );
-    if (Object.keys(errors).length > 0) setErrors({});
+    const rowIndex = rows.findIndex((row) => row.uid === uid);
+    if (rowIndex >= 0) {
+      setErrors((current) => {
+        const next = { ...current };
+        if (patch.key !== undefined) delete next[`image-${rowIndex}-key`];
+        if (patch.alt !== undefined) delete next[`image-${rowIndex}-alt`];
+        delete next.images;
+        return next;
+      });
+    }
     clearFeedback();
   }
 
-  function addRow(): void {
-    if (rows.length >= MAX_HERO_IMAGES) return;
-    setRows((current) => [
-      ...current,
-      { uid: createId("image"), key: "", alt: "" },
-    ]);
-    setErrors({});
+  function openAddDialog(): void {
+    setDraft({ uid: createId("image"), key: "", alt: "" });
+    setDraftErrors({});
     clearFeedback();
+  }
+
+  function closeAddDialog(): void {
+    if (activeUploads > 0) return;
+    setDraft(null);
+    setDraftErrors({});
+  }
+
+  function updateDraft(patch: Partial<Pick<ImageRow, "key" | "alt">>): void {
+    setDraft((current) => current === null ? null : { ...current, ...patch });
+    setDraftErrors((current) => {
+      const next = { ...current };
+      if (patch.key !== undefined) delete next.key;
+      if (patch.alt !== undefined) delete next.alt;
+      return next;
+    });
+  }
+
+  function addDraftToList(): void {
+    if (draft === null || activeUploads > 0) return;
+    const validation = validateImages([{ key: draft.key, alt: draft.alt }]);
+    const nextErrors: FieldErrors = {};
+    if (draft.key.trim() === "") nextErrors.key = "Choose an image file.";
+    else if (validation["image-0-key"] !== undefined) nextErrors.key = validation["image-0-key"];
+    if (draft.alt.trim() === "") nextErrors.alt = "Alt text is required.";
+    else if (validation["image-0-alt"] !== undefined) nextErrors.alt = validation["image-0-alt"];
+    if (Object.keys(nextErrors).length > 0) {
+      setDraftErrors(nextErrors);
+      return;
+    }
+
+    setRows((current) => [...current, { ...draft, key: draft.key.trim(), alt: draft.alt.trim() }]);
+    setErrors({});
+    setDraft(null);
+    setDraftErrors({});
+    toast.show("info", "Photo added to your draft. Save photos to publish it.");
   }
 
   function removeRow(uid: string): void {
@@ -82,17 +128,42 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
     event.preventDefault();
     if (busy) return;
 
-    const nextErrors = validateImages(
-      rows.map(({ key, alt }) => ({ key, alt })),
-    );
+    const normalizedRows = normalizeImageRows(rows.map(({ key, alt }) => ({ key, alt })));
+    const nextErrors = validateImages(normalizedRows);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstInvalidField(formRef.current);
+      return;
+    }
 
-    const nextImages = comparableRows;
+    const nextImages = normalizedRows.filter(({ key, alt }) => key !== "" || alt !== "");
+    const payloadRowIndexes = normalizedRows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.key !== "" || row.alt !== "")
+      .map(({ index }) => index);
     const result = await save.execute({ ...site, images: nextImages });
     if (result.ok) {
       onSaved(result.data);
       setRows(rowsFromSite(result.data.site));
+      toast.show("success", "Photos saved and published.");
+    } else {
+      const mappedErrors: FieldErrors = {};
+      for (const [key, message] of Object.entries(result.error.fieldErrors ?? {})) {
+        if (key === "images") {
+          mappedErrors.images = message;
+          continue;
+        }
+        const match = /^image-(\d+)-(key|alt)$/.exec(key);
+        const rowIndex = match === null ? undefined : payloadRowIndexes[Number(match[1])];
+        if (match !== null && rowIndex !== undefined) {
+          mappedErrors[`image-${rowIndex}-${match[2]}`] = message;
+        }
+      }
+      if (Object.keys(mappedErrors).length > 0) {
+        setErrors(mappedErrors);
+        focusFirstInvalidField(formRef.current);
+      }
+      toast.show("error", result.error.message);
     }
   }
 
@@ -101,14 +172,15 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <EditorHeader
           id="images-editor-heading"
-          title="Work and portfolio photos"
-          description="Upload or replace photos shown in the public portfolio. The profile photo is managed separately under Profile and contact."
+          title="Photos"
+          description="Public work photos. Manage the portfolio portrait and passport-size photo under Profile."
         />
         <button
           type="button"
           className="btn btn-secondary btn-sm shrink-0"
-          onClick={addRow}
-          disabled={busy || rows.length >= MAX_HERO_IMAGES}
+          onClick={openAddDialog}
+          title="Add a work photo"
+          disabled={busy}
         >
           <ImagePlus aria-hidden="true" className="size-4" strokeWidth={1.75} />
           Add image
@@ -116,24 +188,22 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
       </div>
 
       <form
+        ref={formRef}
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
         noValidate
         className="mt-6 space-y-5"
       >
-        {save.error !== null && <Alert tone="error">{save.error.message}</Alert>}
-        {save.status === "success" && (
-          <Alert tone="success" onDismiss={save.reset}>
-            Hero images saved. The public site shows these changes on its next
-            load.
-          </Alert>
+        {errors.images !== undefined && (
+          <p className="rounded-lg border border-red-600/20 bg-red-600/5 px-3.5 py-3 text-sm text-red-700 dark:border-red-400/30 dark:text-red-300" role="alert">
+            {errors.images}
+          </p>
         )}
 
         {rows.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
-            No photos yet. Add up to {MAX_HERO_IMAGES} images to build the
-            portrait stack.
+            No work photos yet. Add images to the public Photos section when you are ready.
           </p>
         ) : (
           <ol role="list" className="space-y-4">
@@ -175,7 +245,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                           Image {imageNumber}
                           {index === 0 && (
                             <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
-                              front card
+                              Featured
                             </span>
                           )}
                         </p>
@@ -203,11 +273,13 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                             category="hero"
                             accept="image/jpeg,image/png,image/webp,image/avif"
                             value={row.key}
+                            fieldError={keyError}
                             disabled={save.status === "submitting"}
                             onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
-                            onUploaded={(value) => updateRow(row.uid, { key: value })}
+                            onUploaded={(value) => {
+                              updateRow(row.uid, { key: value });
+                            }}
                           />
-                          {keyError && <p className="mt-2 text-xs text-destructive" role="alert">{keyError}</p>}
                         </div>
                         <TextField
                           id={`image-${row.uid}-alt`}
@@ -224,9 +296,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
 
                       {row.key.trim() !== "" && previewUrl === null && (
                         <p className="field-hint mt-3">
-                          Relative B2 keys need VITE_MEDIA_BASE_URL to resolve.
-                          Until it is set, this image is hidden on the public
-                          site.
+                          Upload the photo, then save this section to publish it.
                         </p>
                       )}
                     </div>
@@ -246,7 +316,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                 strokeWidth={1.75}
               />
             )}
-            {busy ? "Saving…" : "Save images"}
+            {busy ? "Saving…" : "Save photos"}
           </button>
           <button
             type="button"
@@ -264,6 +334,55 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
           )}
         </div>
       </form>
+      <AdminDialog
+        open={draft !== null}
+        title="Add a work photo"
+        description="Choose the image and add alt text. It will join the draft list; save photos to publish it."
+        closeDisabled={activeUploads > 0}
+        onClose={closeAddDialog}
+      >
+        {draft !== null && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              addDraftToList();
+            }}
+            noValidate
+            className="space-y-5"
+          >
+            <MediaUploadField
+              id="new-image-upload"
+              label="Choose image file"
+              category="hero"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              value={draft.key}
+              fieldError={draftErrors.key}
+              disabled={save.status === "submitting"}
+              onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
+              onUploaded={(value) => updateDraft({ key: value })}
+            />
+            <TextField
+              id="new-image-alt"
+              label="Alt text"
+              required
+              value={draft.alt}
+              error={draftErrors.alt}
+              disabled={busy}
+              placeholder="Suresh speaking at a meetup"
+              hint="Describe the photo for screen readers."
+              onChange={(value) => updateDraft({ alt: value })}
+            />
+            <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+              <button type="button" className="btn btn-secondary" onClick={closeAddDialog} disabled={activeUploads > 0}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={activeUploads > 0}>
+                Add to photos
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminDialog>
     </section>
   );
 }

@@ -1,15 +1,17 @@
 import { Link as LinkIcon, LoaderCircle, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
 import { saveSiteContent } from "../../services/siteService";
 import type { SavedSite, SiteContent } from "../../types/site";
 import { createId } from "../../utils/ids";
 import { MAX_SOCIAL_LINKS } from "../../utils/siteContent";
-import { validateSocials, type FieldErrors } from "../../utils/siteValidation";
-import { Alert } from "../components/Alert";
+import { normalizeSocialRows, validateSocials, type FieldErrors } from "../../utils/siteValidation";
+import { AdminDialog } from "../components/AdminDialog";
 import { EditorHeader } from "../components/EditorHeader";
 import { TextField } from "../components/Fields";
+import { focusFirstInvalidField } from "../components/formFeedback";
+import { useAdminToast } from "../components/Toast";
 
 interface SocialRow {
   uid: string;
@@ -33,6 +35,10 @@ interface SocialsEditorProps {
 export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
   const [rows, setRows] = useState<SocialRow[]>(() => rowsFromSite(site));
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [draft, setDraft] = useState<Pick<SocialRow, "label" | "href"> | null>(null);
+  const [draftErrors, setDraftErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useAdminToast();
   const save = useMutation<SiteContent, SavedSite>(saveSiteContent);
   const busy = save.status === "submitting";
 
@@ -49,18 +55,64 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
     setRows((current) =>
       current.map((row) => (row.uid === uid ? { ...row, ...patch } : row)),
     );
-    if (Object.keys(errors).length > 0) setErrors({});
+    const rowIndex = rows.findIndex((row) => row.uid === uid);
+    if (rowIndex >= 0) {
+      setErrors((current) => {
+        const next = { ...current };
+        if (patch.label !== undefined) delete next[`social-${rowIndex}-label`];
+        if (patch.href !== undefined) delete next[`social-${rowIndex}-href`];
+        delete next.socials;
+        return next;
+      });
+    }
     clearFeedback();
   }
 
-  function addRow(): void {
+  function openAddDialog(): void {
     if (rows.length >= MAX_SOCIAL_LINKS) return;
-    setRows((current) => [
-      ...current,
-      { uid: createId("social"), label: "", href: "" },
-    ]);
-    setErrors({});
+    setDraft({ label: "", href: "" });
+    setDraftErrors({});
     clearFeedback();
+  }
+
+  function closeAddDialog(): void {
+    setDraft(null);
+    setDraftErrors({});
+  }
+
+  function updateDraft(patch: Partial<Pick<SocialRow, "label" | "href">>): void {
+    setDraft((current) => current === null ? null : { ...current, ...patch });
+    setDraftErrors((current) => {
+      const next = { ...current };
+      if (patch.label !== undefined) delete next.label;
+      if (patch.href !== undefined) delete next.href;
+      return next;
+    });
+  }
+
+  function addDraftToList(): void {
+    if (draft === null || rows.length >= MAX_SOCIAL_LINKS) return;
+    const normalized = normalizeSocialRows([...rows.map(({ label, href }) => ({ label, href })), draft]);
+    const lastIndex = normalized.length - 1;
+    const validation = validateSocials(normalized);
+    const nextErrors: FieldErrors = {};
+    if (validation[`social-${lastIndex}-label`] !== undefined) {
+      nextErrors.label = validation[`social-${lastIndex}-label`];
+    }
+    if (validation[`social-${lastIndex}-href`] !== undefined) {
+      nextErrors.href = validation[`social-${lastIndex}-href`];
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setDraftErrors(nextErrors);
+      return;
+    }
+
+    const item = normalized[lastIndex];
+    if (item === undefined) return;
+    setRows((current) => [...current, { uid: createId("social"), ...item }]);
+    setErrors({});
+    closeAddDialog();
+    toast.show("info", "Link added to your draft. Save links to publish it.");
   }
 
   function removeRow(uid: string): void {
@@ -79,16 +131,43 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
     event.preventDefault();
     if (busy) return;
 
-    const nextErrors = validateSocials(
-      rows.map(({ label, href }) => ({ label, href })),
-    );
+    const normalizedRows = normalizeSocialRows(rows.map(({ label, href }) => ({ label, href })));
+    const nextErrors = validateSocials(normalizedRows);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstInvalidField(formRef.current);
+      return;
+    }
 
-    const result = await save.execute({ ...site, socials: comparableRows });
+    const nextSocials = normalizedRows.filter(({ label, href }) => label !== "" || href !== "");
+    const payloadRowIndexes = normalizedRows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.label !== "" || row.href !== "")
+      .map(({ index }) => index);
+    const result = await save.execute({ ...site, socials: nextSocials });
     if (result.ok) {
       onSaved(result.data);
       setRows(rowsFromSite(result.data.site));
+      toast.show("success", "Social links saved and published.");
+    } else {
+      const fieldErrors = result.error.fieldErrors ?? {};
+      const mappedErrors: FieldErrors = {};
+      for (const [key, message] of Object.entries(fieldErrors)) {
+        if (key === "socials") {
+          mappedErrors.socials = message;
+          continue;
+        }
+        const match = /^social-(\d+)-(label|href)$/.exec(key);
+        const rowIndex = match === null ? undefined : payloadRowIndexes[Number(match[1])];
+        if (match !== null && rowIndex !== undefined) {
+          mappedErrors[`social-${rowIndex}-${match[2]}`] = message;
+        }
+      }
+      if (Object.keys(mappedErrors).length > 0) {
+        setErrors(mappedErrors);
+        focusFirstInvalidField(formRef.current);
+      }
+      toast.show("error", result.error.message);
     }
   }
 
@@ -103,7 +182,7 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
         <button
           type="button"
           className="btn btn-secondary btn-sm shrink-0"
-          onClick={addRow}
+          onClick={openAddDialog}
           disabled={busy || rows.length >= MAX_SOCIAL_LINKS}
         >
           <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -112,18 +191,17 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
       </div>
 
       <form
+        ref={formRef}
         onSubmit={(event) => {
           void handleSubmit(event);
         }}
         noValidate
         className="mt-6 space-y-5"
       >
-        {save.error !== null && <Alert tone="error">{save.error.message}</Alert>}
-        {save.status === "success" && (
-          <Alert tone="success" onDismiss={save.reset}>
-            Social links saved. The public site shows these changes on its next
-            load.
-          </Alert>
+        {errors.socials !== undefined && (
+          <p className="rounded-lg border border-red-600/20 bg-red-600/5 px-3.5 py-3 text-sm text-red-700 dark:border-red-400/30 dark:text-red-300" role="alert">
+            {errors.socials}
+          </p>
         )}
 
         {rows.length === 0 ? (
@@ -228,6 +306,54 @@ export function SocialsEditor({ site, onSaved }: SocialsEditorProps) {
           )}
         </div>
       </form>
+      <AdminDialog
+        open={draft !== null}
+        title="Add a social link"
+        description="Add a label and full URL. It will join your draft list; save links to publish it."
+        onClose={closeAddDialog}
+      >
+        {draft !== null && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              addDraftToList();
+            }}
+            noValidate
+            className="space-y-5"
+          >
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+              <TextField
+                id="new-social-label"
+                label="Label"
+                required
+                value={draft.label}
+                error={draftErrors.label}
+                placeholder="GitHub"
+                onChange={(value) => updateDraft({ label: value })}
+              />
+              <TextField
+                id="new-social-href"
+                label="URL"
+                type="url"
+                inputMode="url"
+                required
+                value={draft.href}
+                error={draftErrors.href}
+                placeholder="https://github.com/username"
+                onChange={(value) => updateDraft({ href: value })}
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+              <button type="button" className="btn btn-secondary" onClick={closeAddDialog}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                Add link
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminDialog>
     </section>
   );
 }

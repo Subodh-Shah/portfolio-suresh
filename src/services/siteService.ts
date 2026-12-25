@@ -8,7 +8,7 @@ import {
 
 import { getFirebaseRuntime } from "../config/firebase";
 import type { SavedSite, SiteContent } from "../types/site";
-import { createAppError, toAppError } from "../utils/firebaseErrors";
+import { createAppError, createFieldValidationError, toAppError } from "../utils/firebaseErrors";
 import {
   normalizeSiteContent,
   serializeSiteContent,
@@ -63,9 +63,9 @@ export async function getSiteContent(): Promise<SavedSite | null> {
  * server timestamp; Security Rules require it to equal request.time.
  */
 export async function saveSiteContent(site: SiteContent): Promise<SavedSite> {
-  const firstError = Object.values(validateSiteContent(site))[0];
-  if (firstError !== undefined) {
-    throw createAppError("invalid-input", firstError);
+  const fieldErrors = validateSiteContent(site);
+  if (Object.keys(fieldErrors).length > 0) {
+    throw createFieldValidationError(fieldErrors);
   }
 
   const { db } = getFirebaseRuntime();

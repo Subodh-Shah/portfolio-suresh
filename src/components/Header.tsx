@@ -5,7 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const SECTION_LINKS = [
   { id: "bio", label: "Profile" },
-  { id: "records", label: "Records" },
+  { id: "records", label: "Documents" },
   { id: "photos", label: "Photos" },
   { id: "experience", label: "Experience" },
 ] as const;
@@ -46,7 +46,7 @@ export function Header({ name, showRecords, showPhotos }: HeaderProps) {
                       href={`#${link.id}`}
                       aria-current={active ? "location" : undefined}
                       className={clsx(
-                        "inline-flex min-h-10 items-center rounded-full px-2.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-3",
+                        "inline-flex min-h-11 items-center rounded-full px-2.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-3",
                         active
                           ? "font-medium text-foreground"
                           : "text-muted-foreground hover:text-foreground",

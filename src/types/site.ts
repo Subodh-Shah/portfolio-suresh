@@ -4,7 +4,7 @@ export interface SocialLink {
 }
 
 export interface HeroImage {
-  /** Backblaze B2 object key (e.g. "images/portrait-1.webp") or a local path. */
+  /** Backblaze B2 object key (e.g. "public/portfolio/profile/2026/06/<uuid>.webp") or a local path. */
   key: string;
   alt: string;
 }
@@ -28,11 +28,11 @@ export interface SiteContent {
   location: string;
   intro: string;
   email?: string;
-  /** Public Firebase Storage URL, B2 key, or local path for the profile photo. */
+  /** B2 object key, external URL, or local path for the profile photo. */
   profilePhotoKey?: string;
-  /** Public Firebase Storage URL, B2 key, or local path for a passport-size photo. */
+  /** B2 object key, external URL, or local path for a passport-size photo. */
   passportPhotoKey?: string;
-  /** Backblaze B2 object key for the CV, or a local placeholder path. */
+  /** Backblaze B2 object key, external URL, or local placeholder path for the CV. */
   resumeKey?: string;
   socials: SocialLink[];
   images: HeroImage[];

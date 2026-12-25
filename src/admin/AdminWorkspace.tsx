@@ -16,9 +16,9 @@ import { ImagesEditor } from "./pages/ImagesEditor";
 import { SocialsEditor } from "./pages/SocialsEditor";
 
 const TABS = [
-  { id: "bio", label: "Bio" },
+  { id: "bio", label: "Profile" },
   { id: "images", label: "Photos" },
-  { id: "socials", label: "Socials" },
+  { id: "socials", label: "Social links" },
   { id: "experience", label: "Experience" },
 ] as const;
 
@@ -93,15 +93,15 @@ export function AdminWorkspace() {
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <a
               href="/"
-              title="View public site"
-              className="inline-flex size-10 items-center justify-center gap-1.5 rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto sm:px-3"
+              title="Preview public site"
+              className="inline-flex size-11 items-center justify-center gap-1.5 rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto sm:px-3"
             >
               <ExternalLink
                 aria-hidden="true"
                 className="size-4"
                 strokeWidth={1.75}
               />
-              <span className="sr-only sm:not-sr-only">View site</span>
+              <span className="sr-only sm:not-sr-only">Preview site</span>
             </a>
             <ThemeToggle />
             <SignOutButton />
@@ -154,11 +154,10 @@ export function AdminWorkspace() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h1 className="font-serif text-[clamp(2rem,5vw,2.75rem)] font-bold leading-tight tracking-[-0.02em]">
-                    Site content
+                    Manage portfolio
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                    Edit the public portfolio. Saving a section publishes it
-                    immediately.
+                    Edit the public portfolio. Saving publishes changes right away.
                   </p>
                 </div>
                 <div className="text-xs leading-relaxed text-muted-foreground sm:text-right">
@@ -171,15 +170,24 @@ export function AdminWorkspace() {
                   <p className="mt-1">
                     {saved?.updatedAt !== undefined && saved.updatedAt !== null
                       ? `Last saved ${formatSavedAt(saved.updatedAt)}`
-                      : "Not saved to the database yet"}
+                      : "No saved changes yet"}
                   </p>
                 </div>
+              </div>
+
+              <div className="mt-5">
+                <Alert tone="info">
+                  Everything saved here is public. Visitors can read the profile
+                  and download files listed under Documents, including the
+                  passport-size photo and CV. Do not upload files you want to
+                  keep private.
+                </Alert>
               </div>
 
               {saved === null && (
                 <div className="mt-5">
                   <Alert tone="info">
-                    Nothing has been saved to the database yet, so the public
+                    Nothing has been saved yet, so the public
                     site is showing the bundled starter content. Edit a section
                     and save to publish your first version.
                   </Alert>
@@ -196,9 +204,9 @@ export function AdminWorkspace() {
                           href={`#${item.id}`}
                           aria-current={active ? "page" : undefined}
                           className={clsx(
-                            "inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             active
-                              ? "border-foreground bg-foreground font-medium text-background"
+                              ? "border-accent bg-accent font-medium text-accent-foreground"
                               : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
                           )}
                         >

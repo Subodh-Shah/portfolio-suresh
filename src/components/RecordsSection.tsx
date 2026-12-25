@@ -1,7 +1,9 @@
-import { Download, FileText, ImageDown } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 
 import type { SiteContent } from "../types/site";
-import { mediaUrl } from "../utils/media";
+import { mediaDownloadUrl, mediaUrl } from "../utils/media";
+import { CvPreview } from "./CvPreview";
+import { DownloadLocationHelp } from "./DownloadLocationHelp";
 
 interface RecordsSectionProps {
   site: SiteContent;
@@ -23,18 +25,15 @@ export function RecordsSection({ site }: RecordsSectionProps) {
       className="container-page pb-20 sm:pb-24"
     >
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          Personal files
-        </p>
-        <h2
+        <h1
           id="records-heading"
-          className="mt-2 font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold leading-tight tracking-[-0.02em]"
+          className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold leading-tight tracking-[-0.02em]"
         >
-          Records and downloads
-        </h2>
+          Documents
+        </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Keep useful documents close at hand. Download a copy for applications,
-          printing, or sharing.
+          Everything here is public and downloadable. Keep private records out
+          of this portfolio.
         </p>
       </div>
 
@@ -46,30 +45,33 @@ export function RecordsSection({ site }: RecordsSectionProps) {
                 <FileText aria-hidden="true" className="size-5" strokeWidth={1.7} />
               </span>
               <div className="min-w-0">
-                <h3 className="text-base font-semibold">CV or resume</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  PDF document
-                </p>
+                <h2 className="text-base font-semibold">CV (PDF)</h2>
               </div>
             </div>
-            <a
-              href={resumeUrl}
-              download
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-primary mt-6 w-full justify-center sm:w-auto sm:self-start"
-            >
-              <Download aria-hidden="true" className="size-4" />
-              Download CV
-              <span className="sr-only"> (opens in a new tab if download is unavailable)</span>
-            </a>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <CvPreview
+                previewUrl={resumeUrl}
+                downloadUrl={mediaDownloadUrl(site.resumeKey) ?? resumeUrl}
+              />
+              <a
+                href={mediaDownloadUrl(site.resumeKey) ?? resumeUrl}
+                download
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary w-full justify-center sm:w-auto"
+              >
+                <Download aria-hidden="true" className="size-4" />
+                Download CV
+                <span className="sr-only"> (opens in a new tab if download is unavailable)</span>
+              </a>
+            </div>
           </article>
         )}
 
         {profilePhotoUrl !== null && (
           <article className="panel order-1 flex min-h-48 items-center gap-5 p-5 sm:p-6">
             <a
-              href={profilePhotoUrl}
+              href={mediaDownloadUrl(site.profilePhotoKey) ?? profilePhotoUrl}
               download
               target="_blank"
               rel="noopener noreferrer"
@@ -78,30 +80,26 @@ export function RecordsSection({ site }: RecordsSectionProps) {
             >
               <img
                 src={profilePhotoUrl}
-                alt="Profile photo preview"
+                alt={`Portfolio portrait of ${site.name}`}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[3/4] h-full w-full object-cover"
               />
             </a>
             <div className="flex min-w-0 flex-1 flex-col items-start">
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                <ImageDown aria-hidden="true" className="size-4" />
-                Portfolio photo
-              </div>
-              <h3 className="mt-2 text-base font-semibold">Profile photo</h3>
+              <h2 className="text-base font-semibold">Profile photo</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                The portrait shown in the portfolio.
+                Shown on the home page.
               </p>
               <a
-                href={profilePhotoUrl}
+                href={mediaDownloadUrl(site.profilePhotoKey) ?? profilePhotoUrl}
                 download
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Download aria-hidden="true" className="size-4" />
-                Download photo
+                Download portrait
               </a>
             </div>
           </article>
@@ -110,7 +108,7 @@ export function RecordsSection({ site }: RecordsSectionProps) {
         {passportPhotoUrl !== null && (
           <article className="panel order-2 flex min-h-48 items-center gap-5 p-5 sm:p-6">
             <a
-              href={passportPhotoUrl}
+              href={mediaDownloadUrl(site.passportPhotoKey) ?? passportPhotoUrl}
               download
               target="_blank"
               rel="noopener noreferrer"
@@ -119,35 +117,32 @@ export function RecordsSection({ site }: RecordsSectionProps) {
             >
               <img
                 src={passportPhotoUrl}
-                alt="Passport-size photo preview"
+                alt={`Passport-size photo of ${site.name}`}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[7/9] h-full w-full object-cover"
               />
             </a>
             <div className="flex min-w-0 flex-1 flex-col items-start">
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                <ImageDown aria-hidden="true" className="size-4" />
-                Photo record
-              </div>
-              <h3 className="mt-2 text-base font-semibold">Passport-size photo</h3>
+              <h2 className="text-base font-semibold">Passport-size photo</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Preview, save, or print this separate photo.
+                For forms and printing.
               </p>
               <a
-                href={passportPhotoUrl}
+                href={mediaDownloadUrl(site.passportPhotoKey) ?? passportPhotoUrl}
                 download
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Download aria-hidden="true" className="size-4" />
-                Download photo
+                Download passport-size photo
               </a>
             </div>
           </article>
         )}
       </div>
+      <DownloadLocationHelp />
     </section>
   );
 }
