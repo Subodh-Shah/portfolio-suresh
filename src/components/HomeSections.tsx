@@ -39,19 +39,8 @@ function getPhotos(site: SiteContent): PhotoRecord[] {
     photos.push({ ...image, title, previewUrl: urls.previewUrl });
   };
 
-  if (site.profilePhotoKey) {
-    addPhoto(
-      { key: site.profilePhotoKey, alt: `Portfolio portrait of ${site.name}` },
-      "Portfolio portrait",
-    );
-  }
-  if (site.passportPhotoKey) {
-    addPhoto(
-      { key: site.passportPhotoKey, alt: `Passport-size photo of ${site.name}` },
-      "Passport-size photo",
-    );
-  }
   site.images.forEach((image, index) => {
+    if (image.key === site.profilePhotoKey || image.key === site.passportPhotoKey) return;
     const fallbackAlt = `Work photo ${index + 1}`;
     addPhoto(image, image.alt.trim() || fallbackAlt);
   });
@@ -106,7 +95,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-none">
       <ul
         ref={trackRef}
         role="list"
@@ -119,7 +108,7 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
             goTo(active + (event.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="relative flex min-h-[18rem] flex-1 snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[24rem] lg:min-h-[28rem]"
+        className="relative flex min-h-[18rem] flex-1 snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[24rem] lg:h-[max(14.7rem,calc(52.5svh_-_9.45rem))] lg:min-h-0 lg:flex-none"
       >
         {photos.map((photo, index) => (
           <li
@@ -211,7 +200,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
       <section
         id="photos"
         aria-labelledby="home-photos-heading"
-        className="flex min-h-[calc(100svh-6rem)] flex-col scroll-mt-24"
+        className="flex min-h-[calc(100svh-6rem)] flex-col scroll-mt-24 lg:min-h-0"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -230,7 +219,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
           </p>
         </div>
 
-        <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5">
+        <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5 lg:flex-none">
           {photoPreviews.length > 0 ? (
             <PhotoCarousel key={photoPreviews.map((photo) => photo.key).join("|")} photos={photoPreviews} />
           ) : (

@@ -1,4 +1,4 @@
-import { ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useMutation } from "../../hooks/useMutation";
@@ -147,6 +147,24 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
     clearFeedback();
   }
 
+  function moveRow(uid: string, direction: -1 | 1): void {
+    if (busy) return;
+    setRows((current) => {
+      const index = current.findIndex((row) => row.uid === uid);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      const row = next[index];
+      const neighbor = next[target];
+      if (row === undefined || neighbor === undefined) return current;
+      next[index] = neighbor;
+      next[target] = row;
+      return next;
+    });
+    setErrors({});
+    clearFeedback();
+  }
+
   function handleReset(): void {
     setRows(rowsFromSite(site));
     clearLocalPreviews();
@@ -204,7 +222,7 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
         <EditorHeader
           id="images-editor-heading"
           title="Photos"
-          description="Public work photos. Manage the portfolio portrait and passport-size photo under Profile."
+          description="Reorder work photos with the arrows. The first five appear on Home after saving. Manage portrait and passport-size photos under Profile."
         />
         <button
           type="button"
@@ -271,16 +289,23 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                     </div>
 
                     <div className="min-w-0">
-                      <div className="mb-3 flex items-center justify-between gap-3">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm font-medium">
                           Image {imageNumber}
-                          {index === 0 && (
+                          {index < 5 && (
                             <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
-                              Featured
+                              Home preview
                             </span>
                           )}
                         </p>
-                        <button
+                        <div className="flex items-center gap-1">
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => moveRow(row.uid, -1)} disabled={busy || index === 0} aria-label={`Move image ${imageNumber} up`}>
+                            <ArrowUp aria-hidden="true" className="size-4" />
+                          </button>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => moveRow(row.uid, 1)} disabled={busy || index === rows.length - 1} aria-label={`Move image ${imageNumber} down`}>
+                            <ArrowDown aria-hidden="true" className="size-4" />
+                          </button>
+                          <button
                           type="button"
                           className="btn btn-ghost btn-sm"
                           onClick={() => removeRow(row.uid)}
@@ -293,7 +318,8 @@ export function ImagesEditor({ site, onSaved }: ImagesEditorProps) {
                           />
                           Remove
                           <span className="sr-only"> image {imageNumber}</span>
-                        </button>
+                          </button>
+                        </div>
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-2">
