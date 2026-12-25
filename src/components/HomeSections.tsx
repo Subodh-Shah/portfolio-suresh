@@ -1,19 +1,12 @@
-import { Download, FileText, Image as ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 import type { HeroImage, SiteContent } from "../types/site";
 import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
-import { CvPreview } from "./CvPreview";
+import { DocumentCard, type PublicDocument } from "./DocumentCard";
 
 interface HomeSectionsProps {
   site: SiteContent;
-}
-
-interface DocumentRecord {
-  id: "cv";
-  title: string;
-  detail: string;
-  previewUrl: string;
-  downloadUrl: string;
 }
 
 interface PhotoRecord extends HeroImage {
@@ -30,7 +23,7 @@ function getMediaUrls(key: string | undefined): { previewUrl: string; downloadUr
   return { previewUrl, downloadUrl };
 }
 
-function getDocuments(site: SiteContent): DocumentRecord[] {
+function getDocuments(site: SiteContent): PublicDocument[] {
   const cv = getMediaUrls(site.resumeKey);
   return cv === null ? [] : [{ id: "cv", title: "CV", detail: "PDF document", ...cv }];
 }
@@ -78,43 +71,96 @@ function BrowseAllLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-function DocumentRow({ record }: { record: DocumentRecord }) {
+function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
+  const trackRef = useRef<HTMLUListElement>(null);
+  const [active, setActive] = useState(0);
+
+  function slidePosition(track: HTMLUListElement, index: number): number {
+    const slide = track.children[index];
+    if (!(slide instanceof HTMLElement)) return 0;
+    const centered = slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
+    return Math.max(0, Math.min(centered, track.scrollWidth - track.clientWidth));
+  }
+
+  function goTo(index: number): void {
+    const track = trackRef.current;
+    if (track === null) return;
+    const next = Math.max(0, Math.min(index, photos.length - 1));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({ left: slidePosition(track, next), behavior: reducedMotion ? "instant" : "smooth" });
+  }
+
+  function updateActive(): void {
+    const track = trackRef.current;
+    if (track === null) return;
+    let closest = 0;
+    let distance = Infinity;
+    photos.forEach((_, index) => {
+      const currentDistance = Math.abs(track.scrollLeft - slidePosition(track, index));
+      if (currentDistance < distance) {
+        closest = index;
+        distance = currentDistance;
+      }
+    });
+    setActive(closest);
+  }
+
   return (
-    <li className="flex min-w-0 items-center gap-3 py-2.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted/65 text-accent">
-        <FileText aria-hidden="true" className="size-4" strokeWidth={1.8} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">{record.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{record.detail}</span>
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {record.id === "cv" && (
-          <CvPreview previewUrl={record.previewUrl} downloadUrl={record.downloadUrl} />
-        )}
-        <a
-          href={record.downloadUrl}
-          download
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Download ${record.title}`}
-          title={`Download ${record.title}`}
-          className="grid size-11 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-        >
-          <Download aria-hidden="true" className="size-4 text-accent" strokeWidth={1.8} />
-        </a>
-      </span>
-    </li>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ul
+        ref={trackRef}
+        role="list"
+        aria-label="Photo carousel"
+        tabIndex={0}
+        onScroll={updateActive}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            goTo(active + (event.key === "ArrowRight" ? 1 : -1));
+          }
+        }}
+        className="relative flex min-h-[18rem] flex-1 snap-x snap-mandatory gap-3 overflow-x-auto touch-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-[24rem] lg:min-h-[28rem]"
+      >
+        {photos.map((photo, index) => (
+          <li
+            key={photo.key}
+            className={`min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-muted ${photos.length === 1 ? "w-full" : "w-[84%] sm:w-[80%]"} ${index === 0 ? "snap-start" : index === photos.length - 1 ? "snap-end" : "snap-center"}`}
+          >
+            <a
+              href={photo.previewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open photo: ${photo.title}`}
+              className="block h-full touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <img src={photo.previewUrl} alt={photo.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      {photos.length > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1" aria-label="Choose a photo">
+            {photos.map((photo, index) => (
+              <button key={photo.key} type="button" onClick={() => goTo(index)} aria-label={`Go to photo ${index + 1}`} aria-current={active === index ? "true" : undefined} className="grid size-9 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className={`h-2 rounded-full ${active === index ? "w-5 bg-accent" : "w-2 bg-muted-foreground/50"}`} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className="btn btn-secondary size-11 p-0 disabled:opacity-40"><ChevronLeft aria-hidden="true" className="size-5" /></button>
+            <button type="button" onClick={() => goTo(active + 1)} disabled={active === photos.length - 1} aria-label="Next photo" className="btn btn-secondary size-11 p-0 disabled:opacity-40"><ChevronRight aria-hidden="true" className="size-5" /></button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
 export function HomeSections({ site }: HomeSectionsProps) {
   const documents = getDocuments(site);
   const photos = getPhotos(site);
-  const photoPreviews = photos.slice(0, 4);
-  const mobilePhotoColumnWidth = photoPreviews.length > 2
-    ? "auto-cols-[minmax(0,84%)]"
-    : "auto-cols-[minmax(0,100%)]";
+  const photoPreviews = photos.slice(0, 5);
 
   return (
     <div className="container-page space-y-14 pb-14 sm:space-y-20 sm:pb-16">
@@ -142,9 +188,9 @@ export function HomeSections({ site }: HomeSectionsProps) {
 
         <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5">
           {documents.length > 0 ? (
-            <ul role="list" aria-label="Available document files" className="divide-y divide-border/70">
-              {documents.slice(0, 3).map((record) => (
-                <DocumentRow key={record.id} record={record} />
+            <ul role="list" aria-label="Available document files" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {documents.slice(0, 5).map((record) => (
+                <li key={record.id} className="min-w-0"><DocumentCard document={record} nested /></li>
               ))}
             </ul>
           ) : (
@@ -186,34 +232,7 @@ export function HomeSections({ site }: HomeSectionsProps) {
 
         <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5">
           {photoPreviews.length > 0 ? (
-            <ul
-              role="list"
-              aria-label="Photo previews; swipe horizontally on small screens to see more"
-              className={`grid min-h-0 flex-1 grid-flow-col grid-rows-2 ${mobilePhotoColumnWidth} gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory pb-2 touch-auto md:flex-none md:grid-flow-row md:grid-rows-1 md:auto-cols-auto md:grid-cols-4 md:overflow-visible md:pb-0`}
-            >
-              {photoPreviews.map((photo, index) => (
-                <li
-                  key={photo.key}
-                  className={`relative h-full min-w-0 snap-start overflow-hidden rounded-xl border border-border bg-muted/50 ${photoPreviews.length % 2 === 1 && index === photoPreviews.length - 1 ? "row-span-2" : ""}`}
-                >
-                  <a
-                    href={photo.previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open photo: ${photo.title}`}
-                    className="group block h-full touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <img
-                      src={photo.previewUrl}
-                      alt={photo.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] md:h-auto md:aspect-[4/3]"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <PhotoCarousel key={photoPreviews.map((photo) => photo.key).join("|")} photos={photoPreviews} />
           ) : (
             <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dotted border-border px-5 text-center">
               <ImageIcon aria-hidden="true" className="size-6 text-muted-foreground" strokeWidth={1.7} />

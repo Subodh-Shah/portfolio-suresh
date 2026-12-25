@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import type { SiteContent } from "../types/site";
+import { usePageScrollLock } from "../hooks/usePageScrollLock";
 import { mediaDownloadUrl, mediaUrl } from "../utils/media";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
 
@@ -106,7 +107,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const dialogWasOpenRef = useRef(false);
@@ -153,6 +154,9 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
   const selected = items.find((item) => item.id === selectedId);
   const selectedImages = items;
   const selectedImageIndex = selected ? selectedImages.findIndex((item) => item.id === selected.id) : -1;
+  const previewOpen = selected !== undefined;
+
+  usePageScrollLock(previewOpen);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -168,6 +172,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
       returnFocusRef.current = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+      dialogRef.current?.showModal();
       closeButtonRef.current?.focus();
     }
     const onKeyDown = (event: KeyboardEvent) => {
@@ -357,7 +362,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
       )}
 
       {selected && (
-        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Image preview: ${selected.title}`} onClick={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }} className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-4 backdrop-blur-sm">
+        <dialog ref={dialogRef} aria-label={`Image preview: ${selected.title}`} onCancel={(event) => { event.preventDefault(); setSelectedId(null); }} onClick={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }} className="fixed inset-0 m-0 grid h-dvh max-h-none w-screen max-w-none place-items-center overscroll-none border-0 bg-black/85 p-4 text-white backdrop:bg-black">
           <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col items-center">
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white"><p className="truncate text-sm font-medium">{selected.title}</p><button ref={closeButtonRef} type="button" onClick={() => setSelectedId(null)} aria-label="Close image preview" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><X aria-hidden="true" className="size-5" /></button></div>
             <img src={selected.url} alt={selected.title} className="max-h-[calc(90dvh-7rem)] max-w-full rounded-xl object-contain shadow-2xl" />
@@ -368,7 +373,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
               <button type="button" onClick={() => { const next = (selectedImageIndex + 1) % selectedImages.length; setSelectedId(selectedImages[next]?.id ?? null); }} aria-label="Next image" className="grid size-11 place-items-center rounded-full border border-white/30 text-white hover:bg-white/10"><ChevronRight aria-hidden="true" /></button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

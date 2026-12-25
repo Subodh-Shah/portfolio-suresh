@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, FileText, LoaderCircle, X } from "lucide-react";
+import { usePageScrollLock } from "../hooks/usePageScrollLock";
 
 interface CvPreviewProps {
   previewUrl: string;
@@ -12,7 +13,10 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  usePageScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
@@ -21,9 +25,9 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
     returnFocusRef.current = document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
     closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     void fetch(previewUrl, { mode: "cors", credentials: "omit", signal: controller.signal })
       .then(async (response) => {
@@ -68,7 +72,7 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
     return () => {
       controller.abort();
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      dialog?.close();
       if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
       returnFocusRef.current?.focus();
     };
@@ -90,16 +94,20 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
         Preview CV
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-foreground/65 p-3 backdrop-blur-sm sm:p-6"
+        <dialog
+          ref={dialogRef}
+          aria-labelledby="cv-preview-heading"
+          className="fixed inset-0 m-0 grid h-dvh max-h-none w-screen max-w-none place-items-center overscroll-none border-0 bg-black/65 p-3 text-foreground backdrop:bg-black/50 sm:p-6"
+          onCancel={(event) => {
+            event.preventDefault();
+            setOpen(false);
+          }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
           <section
             id="cv-preview-dialog"
-            role="dialog"
-            aria-modal="true"
             aria-labelledby="cv-preview-heading"
             className="flex max-h-[min(92dvh,58rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
@@ -155,7 +163,7 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
               </a>
             </footer>
           </section>
-        </div>
+        </dialog>
       )}
     </>
   );
