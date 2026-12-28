@@ -19,8 +19,9 @@ import { createAppError } from "../utils/firebaseErrors";
  *   VITE_USE_FIREBASE_EMULATORS=true. Emulator mode uses fixed demo values
  *   and never reads real Firebase project settings, so development can never
  *   reach production data.
- * - Production builds load `.env.production` (emulator off) and require the
- *   public Firebase web app values from `.env.local` or the host environment.
+ * - Production builds use live Firebase by default and require the public Web
+ *   app values from `.env.local` or the host environment. No tracked production
+ *   env file is needed because emulator mode defaults to off.
  * - All VITE_ values ship in the browser bundle by design. They are project
  *   identifiers, not secrets; never put service-account keys or B2 app keys in
  *   any VITE_ variable.
