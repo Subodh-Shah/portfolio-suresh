@@ -56,4 +56,19 @@ describe("public image cache", () => {
     expect(await getPublicImageBlob(`${preview}2`)).toBeNull();
     expect(fetchImage).toHaveBeenCalledTimes(1);
   });
+  it("falls back when a preview fetch stalls", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { location: { origin } });
+    vi.stubGlobal("caches", { open: () => Promise.resolve({ match: () => Promise.resolve(undefined) }) });
+    const fetchImage = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      options.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+    }));
+    vi.stubGlobal("fetch", fetchImage);
+    const { getPublicImageBlob } = await import("../publicImageCache");
+    const loading = getPublicImageBlob(preview);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(await loading).toBeNull();
+    expect(fetchImage).toHaveBeenCalledTimes(1);
+  });
+
 });

@@ -3,11 +3,12 @@ import { Download, ExternalLink, FileText, LoaderCircle, X } from "lucide-react"
 import { usePageScrollLock } from "../hooks/usePageScrollLock";
 
 interface CvPreviewProps {
+  title?: string;
   previewUrl: string;
   downloadUrl: string;
 }
 
-export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
+export function CvPreview({ previewUrl, downloadUrl, title = "CV" }: CvPreviewProps) {
   const [open, setOpen] = useState(false);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -91,7 +92,7 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
         className="btn btn-secondary justify-center"
       >
         <FileText aria-hidden="true" className="size-4" />
-        Preview CV
+        Preview {title}
       </button>
       {open && (
         <dialog
@@ -114,13 +115,13 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
             <header className="flex min-h-16 items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
                 <FileText aria-hidden="true" className="size-5 shrink-0 text-accent" />
-                <h2 id="cv-preview-heading" className="truncate font-serif text-lg font-semibold">CV preview</h2>
+                <h2 id="cv-preview-heading" className="truncate font-serif text-lg font-semibold">{title} preview</h2>
               </div>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close CV preview"
+                aria-label={`Close ${title} preview`}
                 className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X aria-hidden="true" className="size-5" />
@@ -129,7 +130,7 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
             <div className="relative min-h-0 flex-1 bg-muted/40">
               {loading && (
                 <div role="status" aria-live="polite" className="absolute inset-0 z-10 grid place-items-center bg-card/90 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-2"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading CV…</span>
+                  <span className="flex items-center gap-2"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading {title}…</span>
                 </div>
               )}
               {error ? (
@@ -142,7 +143,7 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
               ) : objectUrl && (
                 <iframe
                   src={objectUrl}
-                  title="CV PDF preview"
+                  title={`${title} PDF preview`}
                   className="h-[min(72dvh,48rem)] min-h-72 w-full border-0"
                   onLoad={() => setLoading(false)}
                   onError={() => {
@@ -155,11 +156,11 @@ export function CvPreview({ previewUrl, downloadUrl }: CvPreviewProps) {
             <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-3 sm:px-6">
               <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
                 <ExternalLink aria-hidden="true" className="size-4" />
-                Open CV
+                Open {title}
               </a>
               <a href={downloadUrl} target="_blank" rel="noopener noreferrer" download className="btn btn-primary">
                 <Download aria-hidden="true" className="size-4" />
-                Download CV
+                Download {title}
               </a>
             </footer>
           </section>

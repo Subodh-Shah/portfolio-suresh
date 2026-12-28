@@ -1,5 +1,5 @@
 import type { SiteContent } from "../types/site";
-import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
+import { publicDocuments } from "../utils/publicMedia";
 import { DocumentCard } from "./DocumentCard";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
 
@@ -8,13 +8,7 @@ interface RecordsSectionProps {
 }
 
 export function RecordsSection({ site }: RecordsSectionProps) {
-  const publicMediaUrl = (key: string | undefined) => {
-    const url = mediaUrl(key);
-    return key && url && !isPlaceholderMedia(key, url) ? url : null;
-  };
-  const resumeUrl = publicMediaUrl(site.resumeKey);
-
-  if (resumeUrl === null) return null;
+  const documents = publicDocuments(site);
 
   return (
     <section
@@ -35,15 +29,13 @@ export function RecordsSection({ site }: RecordsSectionProps) {
         </p>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-        <DocumentCard document={{
-          id: "cv",
-          title: "CV",
-          detail: "PDF document",
-          previewUrl: resumeUrl,
-          downloadUrl: mediaDownloadUrl(site.resumeKey) ?? resumeUrl,
-        }} />
-      </div>
+      {documents.length === 0 ? (
+        <p className="mt-7 text-muted-foreground">No public downloads have been added yet.</p>
+      ) : (
+        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+          {documents.map(document => <DocumentCard key={document.id} document={document} />)}
+        </div>
+      )}
       <DownloadLocationHelp />
     </section>
   );

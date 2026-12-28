@@ -10,6 +10,7 @@ import {
 import type { AppError } from "../types/common";
 import type { SavedSite } from "../types/site";
 import { toAppError } from "../utils/firebaseErrors";
+import { appLog } from "../utils/appLog";
 import type { AsyncResult } from "./useAsync";
 
 type PublicSiteState = Omit<AsyncResult<SavedSite | null>, "reload">;
@@ -70,6 +71,7 @@ export function usePublicSiteContent(): AsyncResult<SavedSite | null> {
         .catch((error: unknown) => {
           if (!active) return;
           failed = true;
+          appLog("warn", "content", "refresh-failed");
           const appError: AppError = toAppError(error);
           setState((current) => current.status === "success" || current.status === "empty"
             ? current

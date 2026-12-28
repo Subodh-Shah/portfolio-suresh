@@ -11,7 +11,7 @@ import { ThemeToggle } from "./components/ThemeToggle";
 import { usePublicSiteContent } from "./hooks/usePublicSiteContent";
 import { useBookRoute } from "./hooks/useBookRoute";
 import type { SiteContent } from "./types/site";
-import { isPlaceholderMedia, mediaUrl } from "./utils/media";
+
 
 const SECTION_TITLES: Record<string, string> = {
   profile: "Profile",
@@ -75,24 +75,6 @@ function ChapterMarker({ number, note }: { number: string; note: string }) {
   );
 }
 
-function EmptyDocuments() {
-  return (
-    <section className="container-page pb-20 sm:pb-24" aria-labelledby="records-empty-heading">
-      <h1 id="records-empty-heading" className="font-serif text-[clamp(2rem,4.8vw,3rem)] font-bold tracking-tight">
-        Documents
-      </h1>
-      <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
-        No public downloads have been added yet.
-      </p>
-    </section>
-  );
-}
-
-function hasPublicDocuments(site: SiteContent): boolean {
-  const url = mediaUrl(site.resumeKey);
-  return site.resumeKey !== undefined && url !== null && !isPlaceholderMedia(site.resumeKey, url);
-}
-
 export function PublicSite() {
   const query = usePublicSiteContent();
   const saved = query.status === "success" ? query.data : null;
@@ -152,11 +134,7 @@ export function PublicSite() {
     );
   }
 
-  const photoSite: PhotoGallerySite = {
-    images: site.images,
-    profilePhotoKey: site.profilePhotoKey,
-    passportPhotoKey: site.passportPhotoKey,
-  };
+  const photoSite: PhotoGallerySite = site;
 
   return (
     <div className="book-site min-h-screen overflow-x-clip bg-background text-foreground">
@@ -202,13 +180,9 @@ export function PublicSite() {
           ) : isDocumentsPage ? (
             <>
               <ChapterMarker number="02" note="Public documents" />
-              {hasPublicDocuments(site)
-                ? (
-                  <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading documents…</p>}>
-                    <RecordsSection site={site} />
-                  </Suspense>
-                )
-                : <EmptyDocuments />}
+              <Suspense fallback={<p role="status" className="container-page py-16 text-sm text-muted-foreground">Loading documents…</p>}>
+                <RecordsSection site={site} />
+              </Suspense>
             </>
           ) : (
             <>

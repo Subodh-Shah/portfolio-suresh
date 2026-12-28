@@ -20,6 +20,7 @@ import {
   validateExperienceForm,
   validateImages,
   validateLoginForm,
+  validateMediaFiles,
   validateSiteContent,
   validateSocials,
 } from "../siteValidation";
@@ -390,6 +391,7 @@ describe("validateSiteContent", () => {
       intro: "I",
       socials: [],
       images: [],
+      files: [],
       experience: [
         { id: "dup", role: "", organization: "O", start: "1", end: "2" },
         { id: "dup", role: "A", organization: "O", start: "1", end: "2" },
@@ -409,6 +411,7 @@ describe("validateSiteContent", () => {
       email: "hi@example.com",
       socials: [{ label: "GitHub", href: "https://github.com/x" }],
       images: [{ key: "images/a.webp", alt: "A work photo" }],
+      files: [{ type: "work-photo", originalKey: "images/a.webp", alt: "A work photo" }],
       experience: [
         {
           id: "e1",
@@ -421,5 +424,20 @@ describe("validateSiteContent", () => {
       ],
     });
     expect(errors).toEqual({});
+  });
+});
+
+describe("validateMediaFiles", () => {
+  it("checks metadata for each type and detects duplicates", () => {
+    const errors = validateMediaFiles([
+      { type: "document", originalKey: "files/cv.pdf", title: "CV", contentType: "application/pdf" },
+      { type: "work-photo", originalKey: "files/cv.pdf", alt: "", contentType: "application/pdf" },
+      { type: "passport-photo", originalKey: "", alt: "Passport photo" },
+    ]);
+    expect(errors["file-0-title"]).toBeUndefined();
+    expect(errors["file-1-originalKey"]).toBeDefined();
+    expect(errors["file-1-alt"]).toBeDefined();
+    expect(errors["file-1-contentType"]).toBeDefined();
+    expect(errors["file-2-originalKey"]).toBeDefined();
   });
 });

@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import type { HeroImage, SiteContent } from "../types/site";
-import { isPlaceholderMedia, mediaDownloadUrl, mediaUrl } from "../utils/media";
-import { DocumentCard, type PublicDocument } from "./DocumentCard";
+import type { SiteContent } from "../types/site";
+import { publicDocuments, publicPhotos, type PublicPhoto, type PhotoCategory } from "../utils/publicMedia";
+import { DocumentCard } from "./DocumentCard";
 import { PublicImage } from "./PublicImage";
 
 interface HomeSectionsProps {
@@ -11,44 +11,11 @@ interface HomeSectionsProps {
   onNavigate: (path: string) => void;
 }
 
-interface PhotoRecord extends HeroImage {
-  title: string;
-  previewUrl: string;
-}
-
-function getMediaUrls(key: string | undefined): { previewUrl: string; downloadUrl: string } | null {
-  const previewUrl = mediaUrl(key);
-  if (!key || previewUrl === null || isPlaceholderMedia(key, previewUrl)) return null;
-
-  const downloadUrl = mediaDownloadUrl(key) ?? previewUrl;
-  if (isPlaceholderMedia(key, downloadUrl)) return null;
-  return { previewUrl, downloadUrl };
-}
-
-function getDocuments(site: SiteContent): PublicDocument[] {
-  const cv = getMediaUrls(site.resumeKey);
-  return cv === null ? [] : [{ id: "cv", title: "CV", detail: "PDF document", ...cv }];
-}
-
-function getPhotos(site: SiteContent): PhotoRecord[] {
-  const photos: PhotoRecord[] = [];
-  const seenKeys = new Set<string>();
-  const addPhoto = (image: HeroImage, title: string) => {
-    if (seenKeys.has(image.key)) return;
-    const urls = getMediaUrls(image.key);
-    if (urls === null) return;
-    seenKeys.add(image.key);
-    photos.push({ ...image, title, previewUrl: urls.previewUrl });
-  };
-
-  site.images.forEach((image, index) => {
-    if (image.key === site.profilePhotoKey || image.key === site.passportPhotoKey) return;
-    const fallbackAlt = `Work photo ${index + 1}`;
-    addPhoto(image, image.alt.trim() || fallbackAlt);
-  });
-
-  return photos;
-}
+type PhotoFilter = "all" | PhotoCategory;
+const photoFilters: { id: PhotoFilter; label: string }[] = [
+  { id: "all", label: "All" }, { id: "work", label: "Work" },
+  { id: "passport", label: "Passport size" }, { id: "portrait", label: "Portrait" },
+];
 
 function BrowseAllLink({ href, label, onNavigate }: { href: string; label: string; onNavigate: (path: string) => void }) {
   return (
@@ -67,7 +34,7 @@ function BrowseAllLink({ href, label, onNavigate }: { href: string; label: strin
   );
 }
 
-function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
+function PhotoCarousel({ photos }: { photos: PublicPhoto[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({});
@@ -174,16 +141,19 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
                 </div>
               )}
               <a
-                href={photo.previewUrl}
+                href={photo.originalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Open photo: ${photo.title}`}
+                aria-label={`Open photo: ${photo.alt}`}
                 tabIndex={ratios[photo.key] ? undefined : -1}
                 aria-hidden={ratios[photo.key] ? undefined : true}
                 className={`absolute inset-0 block touch-auto overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${ratios[photo.key] ? "" : "invisible"}`}
               >
                 <PublicImage
-                  src={photo.previewUrl}
+                  src={photo.thumbnailUrl}
+                  fallbackSrc={photo.originalUrl}
+                  srcSet={photo.thumbnailUrl !== photo.previewUrl ? `${photo.thumbnailUrl} 640w, ${photo.previewUrl} 1600w` : undefined}
+                  sizes="(min-width: 1024px) 80vw, 88vw"
                   alt={photo.alt}
                   loading={index < 2 ? "eager" : "lazy"}
                   decoding="async"
@@ -204,18 +174,9 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
       </ul>
       </div>
       {canScroll && photos.length > 1 && (
-        <div className="mt-3 mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1" aria-label="Choose a photo">
-            {photos.map((photo, index) => (
-              <button key={photo.key} type="button" onClick={() => goTo(index)} aria-label={`Go to photo ${index + 1}`} aria-current={active === index ? "true" : undefined} className="grid size-9 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className={`h-2 rounded-full ${active === index ? "w-5 bg-accent" : "w-2 bg-muted-foreground/50"}`} />
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className="btn btn-secondary size-11 p-0 disabled:opacity-40"><ChevronLeft aria-hidden="true" className="size-5" /></button>
-            <button type="button" onClick={() => goTo(active + 1)} disabled={active === photos.length - 1} aria-label="Next photo" className="btn btn-secondary size-11 p-0 disabled:opacity-40"><ChevronRight aria-hidden="true" className="size-5" /></button>
-          </div>
+        <div className="mt-3 mb-4 flex items-center justify-center gap-3">
+          <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous photo" className="btn btn-secondary size-11 shrink-0 p-0 disabled:opacity-40"><ChevronLeft aria-hidden="true" className="size-5" /></button>
+          <button type="button" onClick={() => goTo(active + 1)} disabled={active === photos.length - 1} aria-label="Next photo" className="btn btn-secondary size-11 shrink-0 p-0 disabled:opacity-40"><ChevronRight aria-hidden="true" className="size-5" /></button>
         </div>
       )}
     </div>
@@ -223,9 +184,10 @@ function PhotoCarousel({ photos }: { photos: PhotoRecord[] }) {
 }
 
 export function HomeSections({ site, onNavigate }: HomeSectionsProps) {
-  const documents = getDocuments(site);
-  const photos = getPhotos(site);
-  const photoPreviews = photos.slice(0, 5);
+  const [filter, setFilter] = useState<PhotoFilter>("all");
+  const documents = publicDocuments(site);
+  const photos = publicPhotos(site);
+  const photoPreviews = filter === "all" ? photos : photos.filter(photo => photo.category === filter);
 
   return (
     <div className="container-page space-y-14 pb-14 sm:space-y-20 sm:pb-16">
@@ -253,7 +215,7 @@ export function HomeSections({ site, onNavigate }: HomeSectionsProps) {
 
         <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5">
           {documents.length > 0 ? (
-            <ul role="list" aria-label="Available document files" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ul role="list" aria-label="Available document files" className="mt-4 mb-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {documents.slice(0, 5).map((record) => (
                 <li key={record.id} className="min-w-0"><DocumentCard document={record} nested /></li>
               ))}
@@ -291,18 +253,24 @@ export function HomeSections({ site, onNavigate }: HomeSectionsProps) {
             </h2>
           </div>
           <p className="inline-flex min-h-8 items-center rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground tabular-nums">
-            {photos.length} {photos.length === 1 ? "photo" : "photos"}
+            {photoPreviews.length} {photoPreviews.length === 1 ? "photo" : "photos"}
           </p>
         </div>
 
+        <div role="group" aria-label="Filter photos" className="mt-4 flex flex-wrap gap-2">
+          {photoFilters.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
+              className={`btn ${filter === id ? "btn-primary" : "btn-secondary"}`}>{label}</button>
+          ))}
+        </div>
         <div className="panel mt-5 flex min-h-0 flex-1 flex-col p-4 sm:p-5 lg:flex-none">
           {photoPreviews.length > 0 ? (
-            <PhotoCarousel key={photoPreviews.map((photo) => photo.key).join("|")} photos={photoPreviews} />
+            <PhotoCarousel key={filter} photos={photoPreviews} />
           ) : (
             <div className="flex min-h-48 flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dotted border-border px-5 text-center">
               <ImageIcon aria-hidden="true" className="size-6 text-muted-foreground" strokeWidth={1.7} />
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                No photos have been added yet.
+                No photos in this category yet.
               </p>
             </div>
           )}

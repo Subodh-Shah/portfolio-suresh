@@ -8,6 +8,7 @@ import {
 } from "firebase/firestore";
 
 import { getFirebaseRuntime } from "../config/firebase";
+import { getFirebaseAuth } from "../config/firebaseAuth";
 import type { SavedSite, SiteContent } from "../types/site";
 import { createAppError, createFieldValidationError, toAppError } from "../utils/firebaseErrors";
 import {
@@ -27,6 +28,33 @@ import { writePublicSiteCache } from "./publicSiteCache";
 const SITE_COLLECTION = "site";
 const SITE_DOCUMENT = "public";
 const CACHE_KEY = "site:public";
+
+function collectManagedMediaKeys(value: unknown, keys = new Set<string>()): Set<string> {
+  if (typeof value === "string" && /^(?:public\/portfolio\/|images\/|profile\/|passport\/|resume\/)/.test(value)) keys.add(value);
+  else if (Array.isArray(value)) value.forEach((item) => collectManagedMediaKeys(item, keys));
+  else if (typeof value === "object" && value !== null) Object.values(value).forEach((item) => collectManagedMediaKeys(item, keys));
+  return keys;
+}
+
+async function cleanupReplacedMedia(previous: SiteContent | null, next: SiteContent): Promise<void> {
+  if (!previous) return;
+  const retained = collectManagedMediaKeys(next);
+  const removed = [...collectManagedMediaKeys(previous)].filter((key) => !retained.has(key));
+  try {
+    const user = getFirebaseAuth().currentUser;
+    if (!user) return;
+    const token = await user.getIdToken();
+    for (let offset = 0; offset < Math.max(removed.length, 1); offset += 100) {
+      await fetch("/api/media/cleanup", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ keys: removed.slice(offset, offset + 100), ...(offset === 0 ? { sweep: true } : {}) }),
+      });
+    }
+  } catch {
+    // Publishing remains successful when storage cleanup is temporarily unavailable.
+  }
+}
 
 function readTimestamp(value: unknown): Date | null {
   if (value instanceof Timestamp) return value.toDate();
@@ -92,6 +120,7 @@ export async function saveSiteContent(site: SiteContent): Promise<SavedSite> {
     throw createAppError("invalid-input", "Site content is invalid.");
   }
 
+  const previous = await readSiteContent(true).then((saved) => saved?.site ?? null).catch(() => null);
   try {
     await setDoc(doc(db, SITE_COLLECTION, SITE_DOCUMENT), {
       ...payload,
@@ -100,6 +129,8 @@ export async function saveSiteContent(site: SiteContent): Promise<SavedSite> {
   } catch (error) {
     throw toAppError(error);
   }
+
+  await cleanupReplacedMedia(previous, normalized);
 
   invalidateCache("site");
   const saved = { site: normalized, updatedAt: new Date() };

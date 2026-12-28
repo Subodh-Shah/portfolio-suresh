@@ -19,3 +19,19 @@ simple = { limit = 180, period = 60 }
 name = "UPLOAD_USER_RATE_LIMITER"
 namespace_id = "7359502"
 simple = { limit = 20, period = 60 }
+
+[[durable_objects.bindings]]
+name = "PASSWORD_RESET_DO"
+class_name = "PasswordResetDurableObject"
+
+[[durable_objects.bindings]]
+name = "PRIVATE_FILES_CATALOG"
+class_name = "PrivateFilesCatalogDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PasswordResetDurableObject"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PrivateFilesCatalogDurableObject"]

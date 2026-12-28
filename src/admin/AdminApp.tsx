@@ -8,13 +8,15 @@ import { AdminLogin } from "./AdminLogin";
 import { AdminWorkspace } from "./AdminWorkspace";
 import { AdminToastProvider } from "./components/Toast";
 import { SignOutButton } from "./components/SignOutButton";
+import { SecretFilesPage } from "../components/SecretFilesPage";
+import { adminGateView } from "./adminGateState";
 
 /**
  * Keeps the admin out of search indexes and gives the tab a clear title.
  * Restores the previous metadata on unmount (React StrictMode double-mounts
  * effects in development, so cleanup must be exact).
  */
-function useAdminDocumentMeta(): void {
+function useAdminDocumentMeta(secretFiles: boolean): void {
   useEffect(() => {
     const previousTitle = document.title;
     let meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
@@ -30,14 +32,14 @@ function useAdminDocumentMeta(): void {
       previousRobots = meta.content;
     }
     meta.content = "noindex, nofollow";
-    document.title = "Admin — Portfolio";
+    document.title = secretFiles ? "Secret files — Portfolio" : "Admin — Portfolio";
 
     return () => {
       document.title = previousTitle;
       if (created) meta?.remove();
       else if (previousRobots !== null) meta?.setAttribute("content", previousRobots);
     };
-  }, []);
+  }, [secretFiles]);
 }
 
 function CenteredScreen({
@@ -148,34 +150,35 @@ function AccessError({ error }: { error: AppError | null }) {
   );
 }
 
-function AdminGate() {
+function AdminGate({ secretFiles }: { secretFiles: boolean }) {
   const { status, adminStatus, adminError } = useAuth();
+  const view = adminGateView(status, adminStatus);
 
-  if (status === "loading") {
+  if (view === "loading") {
     return <AdminLoading label="Checking sign-in…" />;
   }
 
-  if (status === "unauthenticated") {
+  if (view === "signed-out") {
     return <AdminLogin />;
   }
 
-  if (adminStatus === "idle" || adminStatus === "checking") {
+  if (view === "checking") {
     return <AdminLoading label="Verifying admin access…" />;
   }
 
-  if (adminStatus === "denied") {
+  if (view === "denied") {
     return <AccessDenied />;
   }
 
-  if (adminStatus === "error") {
+  if (view === "error") {
     return <AccessError error={adminError} />;
   }
 
-  return <AdminWorkspace />;
+  return secretFiles ? <SecretFilesPage /> : <AdminWorkspace />;
 }
 
-export default function AdminApp() {
-  useAdminDocumentMeta();
+export default function AdminApp({ secretFiles = false }: { secretFiles?: boolean }) {
+  useAdminDocumentMeta(secretFiles);
 
   if (firebaseSetupMessage !== null) {
     return (
@@ -194,7 +197,7 @@ export default function AdminApp() {
   return (
     <AdminToastProvider>
       <AuthProvider>
-        <AdminGate />
+      <AdminGate secretFiles={secretFiles} />
       </AuthProvider>
     </AdminToastProvider>
   );

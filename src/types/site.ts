@@ -9,6 +9,19 @@ export interface HeroImage {
   alt: string;
 }
 
+export type MediaFileType = "work-photo" | "passport-photo" | "document";
+
+/** Original keys always identify the uploaded bytes. Derivatives are display-only. */
+export interface MediaFile {
+  type: MediaFileType;
+  originalKey: string;
+  title?: string;
+  alt?: string;
+  displayKey?: string;
+  thumbnailKey?: string;
+  contentType?: string;
+}
+
 export interface ExperienceEntry {
   id: string;
   role: string;
@@ -30,12 +43,15 @@ export interface SiteContent {
   email?: string;
   /** B2 object key, external URL, or local path for the profile photo. */
   profilePhotoKey?: string;
+  profilePhotoDisplayKey?: string;
+  profilePhotoThumbnailKey?: string;
   /** B2 object key, external URL, or local path for a passport-size photo. */
   passportPhotoKey?: string;
   /** Backblaze B2 object key, external URL, or local path for the CV. */
   resumeKey?: string;
   socials: SocialLink[];
   images: HeroImage[];
+  files: MediaFile[];
   experience: ExperienceEntry[];
   footerNote?: string;
 }

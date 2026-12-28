@@ -1,5 +1,5 @@
 import { ArrowLeft, Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { isEmulatorMode } from "../config/firebase";
 import { useAuth } from "../hooks/useAuth";
@@ -28,8 +28,62 @@ export function AdminLogin() {
   const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [resetStage, setResetStage] = useState<"closed" | "request" | "code" | "success">("closed");
+  const [resetCode, setResetCode] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const toast = useAdminToast();
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function requestReset(): Promise<void> {
+    setSubmitting(true);
+    setResetError("");
+    try {
+      const response = await fetch("/api/admin/password-reset/request", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const body = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(response.status === 429 ? "Please wait before requesting another code." : "Unable to request a reset code. Try again.");
+      setResetMessage(body.message ?? "If the account is eligible, a code will be sent.");
+      setResetStage("code");
+      setCooldown(60);
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : "Unable to request a reset code. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function completeReset(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setResetError("");
+    try {
+      const response = await fetch("/api/admin/password-reset/verify", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), code: resetCode, password: resetPassword }),
+      });
+      if (!response.ok) throw new Error(response.status === 429 ? "Too many attempts. Wait before trying again." : "The code is invalid or expired, or the password could not be updated.");
+      setResetStage("success");
+      setResetMessage("Password updated. Sign in with your new password.");
+      setPassword("");
+      setResetPassword("");
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : "Unable to reset password. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -181,6 +235,38 @@ export function AdminLogin() {
               {submitting ? "Signing in…" : "Sign in"}
             </button>
           </form>
+
+          {resetStage === "closed" ? (
+            <button type="button" className="mt-4 min-h-11 rounded-sm px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setResetError(""); setResetStage("request"); }}>
+              Forgot password?
+            </button>
+          ) : resetStage === "success" ? (
+            <div className="mt-5 rounded-xl border border-border p-4" role="status">
+              <p className="text-sm">{resetMessage}</p>
+              <button type="button" className="btn btn-secondary mt-3 w-full" onClick={() => setResetStage("closed")}>Return to sign in</button>
+            </div>
+          ) : (
+            <section className="mt-5 rounded-xl border border-border p-4 text-left" aria-labelledby="reset-heading">
+              <h2 id="reset-heading" className="font-serif text-lg font-semibold">Reset admin password</h2>
+              {resetStage === "request" ? (
+                <div className="mt-3 space-y-3">
+                  <p className="text-sm leading-relaxed text-muted-foreground">A one-time code will be sent to the configured administrator email if this account is eligible.</p>
+                  <button type="button" className="btn btn-primary w-full" disabled={submitting || !email.trim()} onClick={() => { void requestReset(); }}>{submitting ? "Sending…" : "Send one-time code"}</button>
+                </div>
+              ) : (
+                <form className="mt-3 space-y-3" onSubmit={(event) => { void completeReset(event); }}>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{resetMessage || "Enter the code sent to the configured administrator email."} The code expires in 10 minutes.</p>
+                  <TextField id="reset-code" label="One-time code" type="text" inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={6} value={resetCode} disabled={submitting} onChange={setResetCode} />
+                  <TextField id="reset-password" label="New password" type="password" autoComplete="new-password" required minLength={MIN_LOGIN_PASSWORD_LENGTH} maxLength={MAX_LOGIN_PASSWORD_LENGTH} value={resetPassword} disabled={submitting} onChange={setResetPassword} />
+                  {resetError && <p className="text-sm text-destructive" role="alert">{resetError}</p>}
+                  <button type="submit" className="btn btn-primary w-full" disabled={submitting || resetCode.length !== 6 || resetPassword.length < MIN_LOGIN_PASSWORD_LENGTH}>{submitting ? "Updating…" : "Update password"}</button>
+                  <button type="button" className="btn btn-secondary w-full" disabled={submitting || cooldown > 0} onClick={() => { void requestReset(); }}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>
+                </form>
+              )}
+              {resetStage === "request" && resetError && <p className="mt-3 text-sm text-destructive" role="alert">{resetError}</p>}
+              <button type="button" className="mt-2 min-h-11 w-full text-sm text-muted-foreground underline underline-offset-4" onClick={() => { setResetStage("closed"); setResetError(""); }}>Cancel</button>
+            </section>
+          )}
 
           {isEmulatorMode && (
             <div className="mt-6 rounded-xl border border-dashed border-border px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">

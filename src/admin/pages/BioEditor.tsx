@@ -18,6 +18,7 @@ import { EditorHeader } from "../components/EditorHeader";
 import { TextAreaField, TextField } from "../components/Fields";
 import { focusFirstInvalidField } from "../components/formFeedback";
 import { MediaUploadField } from "../components/MediaUploadField";
+import type { UploadedVariants } from "../components/MediaUploadField";
 import { useAdminToast } from "../components/Toast";
 
 interface BioEditorProps {
@@ -27,6 +28,9 @@ interface BioEditorProps {
 
 export function BioEditor({ site, onSaved }: BioEditorProps) {
   const [values, setValues] = useState<BioFormValues>(() => bioFormFromSite(site));
+  const [portraitVariants, setPortraitVariants] = useState<Partial<UploadedVariants>>({
+    thumbnailKey: site.profilePhotoThumbnailKey, displayKey: site.profilePhotoDisplayKey,
+  });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [activeUploads, setActiveUploads] = useState(0);
   const [mediaResetKey, setMediaResetKey] = useState(0);
@@ -57,6 +61,7 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
 
   function handleReset(): void {
     setValues(bioFormFromSite(site));
+    setPortraitVariants({ thumbnailKey: site.profilePhotoThumbnailKey, displayKey: site.profilePhotoDisplayKey });
     setErrors({});
     setMediaResetKey((current) => current + 1);
     save.reset();
@@ -74,7 +79,12 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
       return;
     }
 
-    const result = await save.execute(applyBioForm(site, normalizedValues));
+    const next = applyBioForm(site, normalizedValues);
+    if (portraitVariants.thumbnailKey) next.profilePhotoThumbnailKey = portraitVariants.thumbnailKey;
+    else delete next.profilePhotoThumbnailKey;
+    if (portraitVariants.displayKey) next.profilePhotoDisplayKey = portraitVariants.displayKey;
+    else delete next.profilePhotoDisplayKey;
+    const result = await save.execute(next);
     if (result.ok) {
       onSaved(result.data);
       setValues(bioFormFromSite(result.data.site));
@@ -187,25 +197,10 @@ export function BioEditor({ site, onSaved }: BioEditorProps) {
               fieldError={errors.profilePhotoKey}
               disabled={save.status === "submitting"}
               onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
-              onUploaded={(value) => setField("profilePhotoKey", value)}
-              onClear={() => setField("profilePhotoKey", "")}
+              onUploaded={(value, variants) => { setField("profilePhotoKey", value); setPortraitVariants(variants ?? {}); }}
+              onClear={() => { setField("profilePhotoKey", ""); setPortraitVariants({}); }}
             />
             <p className="field-hint -mt-2">Shown beside your introduction on the home page.</p>
-            <MediaUploadField
-              key={`passport-photo-${mediaResetKey}`}
-              id="bio-passport-photo-upload"
-              label="Passport-size photo"
-              category="passport"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              previewShape="passport"
-              value={values.passportPhotoKey}
-              fieldError={errors.passportPhotoKey}
-              disabled={save.status === "submitting"}
-              onUploadingChange={(uploading) => setActiveUploads((count) => Math.max(0, count + (uploading ? 1 : -1)))}
-              onUploaded={(value) => setField("passportPhotoKey", value)}
-              onClear={() => setField("passportPhotoKey", "")}
-            />
-            <p className="field-hint -mt-2">For forms and printing.</p>
             <MediaUploadField
               key={`cv-${mediaResetKey}`}
               id="bio-resume-upload"

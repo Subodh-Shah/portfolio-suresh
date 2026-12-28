@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Settings2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, FolderLock, Settings2, X } from "lucide-react";
 
 interface BookContentsProps {
   mode: "home" | "detail";
@@ -37,6 +37,33 @@ const CHAPTERS = [
     note: "A record of the journey",
   },
 ] as const;
+
+function CollectionLinks() {
+  const links = [
+    { href: "/secret-files", label: "Secret files", icon: FolderLock },
+    { href: "/admin", label: "Admin", icon: Settings2 },
+  ];
+
+  return (
+    <ul aria-label="Collection and administration" className="mt-3 space-y-0.5 border-t border-border/70 pt-2">
+      {links.map(({ href, label, icon: Icon }) => {
+        const active = window.location.pathname.replace(/\/+$/, "") === href;
+        return (
+          <li key={href}>
+            <a
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "bg-accent/10 text-accent" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
+            >
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              {label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function BookContents({ mode, activeId, onNavigate }: BookContentsProps) {
   const [open, setOpen] = useState(false);
@@ -250,10 +277,7 @@ export function BookContents({ mode, activeId, onNavigate }: BookContentsProps) 
             {CHAPTERS.length} sections
           </p>
         )}
-        <a href="/admin" className="btn btn-secondary mt-3 w-full justify-center">
-          <Settings2 aria-hidden="true" className="size-4" />
-          Admin
-        </a>
+        <CollectionLinks />
       </aside>
 
       <button
@@ -316,10 +340,7 @@ export function BookContents({ mode, activeId, onNavigate }: BookContentsProps) 
             <nav aria-label={mode === "home" ? "Portfolio Index" : "Page navigation"}>
               {compactSectionContent}
             </nav>
-            <a href="/admin" className="btn btn-secondary mt-3 w-full justify-center">
-              <Settings2 aria-hidden="true" className="size-4" />
-              Admin
-            </a>
+            <CollectionLinks />
           </section>
         </div>
       )}

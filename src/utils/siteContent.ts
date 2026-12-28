@@ -1,7 +1,7 @@
-import type { ExperienceEntry, HeroImage, SiteContent, SocialLink } from "../types/site";
+import type { ExperienceEntry, HeroImage, MediaFile, SiteContent, SocialLink } from "../types/site";
 
 /** Schema version stored on site/public; bump when the document shape changes. */
-export const SITE_SCHEMA_VERSION = 1;
+export const SITE_SCHEMA_VERSION = 2;
 export const MAX_SOCIAL_LINKS = 8;
 export const MAX_EXPERIENCE_ENTRIES = 20;
 
@@ -72,6 +72,35 @@ function normalizeImages(value: unknown): HeroImage[] {
   return images;
 }
 
+function normalizeFiles(record: UnknownRecord): MediaFile[] {
+  const files: MediaFile[] = [];
+  const seen = new Set<string>();
+  const add = (file: MediaFile) => {
+    if (!file.originalKey || seen.has(file.originalKey)) return;
+    seen.add(file.originalKey);
+    files.push(file);
+  };
+  if (Array.isArray(record.files)) {
+    for (const value of record.files) {
+      const item = asRecord(value);
+      if (!item || (item.type !== "work-photo" && item.type !== "passport-photo" && item.type !== "document")) continue;
+      const file: MediaFile = { type: item.type, originalKey: text(item.originalKey) };
+      for (const key of ["title", "alt", "displayKey", "thumbnailKey", "contentType"] as const) {
+        const value = optionalText(item[key]);
+        if (value !== undefined) file[key] = value;
+      }
+      add(file);
+    }
+  } else {
+    for (const image of normalizeImages(record.images)) {
+      add({ type: "work-photo", originalKey: image.key, alt: image.alt });
+    }
+    const passport = optionalText(record.passportPhotoKey);
+    if (passport !== undefined) add({ type: "passport-photo", originalKey: passport, alt: "Passport-size photo" });
+  }
+  return files;
+}
+
 function normalizeExperience(value: unknown): ExperienceEntry[] {
   if (!Array.isArray(value)) return [];
   const entries: ExperienceEntry[] = [];
@@ -121,13 +150,15 @@ export function normalizeSiteContent(raw: unknown): SiteContent | null {
   const record = asRecord(raw);
   if (record === null) return null;
 
+  const files = normalizeFiles(record);
   const site: SiteContent = {
     name: text(record.name),
     role: text(record.role),
     location: text(record.location),
     intro: text(record.intro),
     socials: normalizeSocials(record.socials),
-    images: normalizeImages(record.images),
+    files,
+    images: files.filter((file) => file.type === "work-photo").map((file) => ({ key: file.originalKey, alt: file.alt ?? "" })),
     experience: normalizeExperience(record.experience),
   };
 
@@ -135,7 +166,11 @@ export function normalizeSiteContent(raw: unknown): SiteContent | null {
   if (email !== undefined) site.email = email;
   const profilePhotoKey = optionalText(record.profilePhotoKey);
   if (profilePhotoKey !== undefined) site.profilePhotoKey = profilePhotoKey;
-  const passportPhotoKey = optionalText(record.passportPhotoKey);
+  for (const key of ["profilePhotoDisplayKey", "profilePhotoThumbnailKey"] as const) {
+    const value = optionalText(record[key]);
+    if (value !== undefined) site[key] = value;
+  }
+  const passportPhotoKey = files.find((file) => file.type === "passport-photo")?.originalKey;
   if (passportPhotoKey !== undefined) site.passportPhotoKey = passportPhotoKey;
   const resumeKey = optionalText(record.resumeKey);
   if (resumeKey !== undefined) site.resumeKey = resumeKey;
@@ -163,7 +198,7 @@ export function serializeSiteContent(site: SiteContent): Record<string, unknown>
     location: normalized.location,
     intro: normalized.intro,
     socials: normalized.socials.map(({ label, href }) => ({ label, href })),
-    images: normalized.images.map(({ key, alt }) => ({ key, alt })),
+    files: normalized.files.map((file) => ({ ...file })),
     experience: normalized.experience.map((entry) => {
       const item: Record<string, unknown> = {
         id: entry.id,
@@ -187,8 +222,8 @@ export function serializeSiteContent(site: SiteContent): Record<string, unknown>
   if (normalized.profilePhotoKey !== undefined) {
     payload.profilePhotoKey = normalized.profilePhotoKey;
   }
-  if (normalized.passportPhotoKey !== undefined) {
-    payload.passportPhotoKey = normalized.passportPhotoKey;
+  for (const key of ["profilePhotoDisplayKey", "profilePhotoThumbnailKey"] as const) {
+    if (normalized[key] !== undefined) payload[key] = normalized[key];
   }
   if (normalized.resumeKey !== undefined) payload.resumeKey = normalized.resumeKey;
   if (normalized.footerNote !== undefined) payload.footerNote = normalized.footerNote;

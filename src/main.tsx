@@ -2,7 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
+import { installAppLogging } from "./utils/appLog";
 import "./index.css";
+
+installAppLogging();
 
 const rootElement = document.getElementById("root");
 if (rootElement === null) {

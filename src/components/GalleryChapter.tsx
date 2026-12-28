@@ -10,11 +10,13 @@ import {
 
 import type { SiteContent } from "../types/site";
 import { usePageScrollLock } from "../hooks/usePageScrollLock";
-import { mediaDownloadUrl, mediaUrl } from "../utils/media";
+import { publicPhotos } from "../utils/publicMedia";
+import { createPhotoArchive } from "../utils/photoArchive";
+import { appLog } from "../utils/appLog";
 import { DownloadLocationHelp } from "./DownloadLocationHelp";
 import { PublicImage } from "./PublicImage";
 
-export type PhotoGallerySite = Pick<SiteContent, "images" | "profilePhotoKey" | "passportPhotoKey">;
+export type PhotoGallerySite = SiteContent;
 
 type AlbumId = "all" | "photos" | "profile" | "passport";
 
@@ -23,6 +25,8 @@ interface GalleryItem {
   title: string;
   url: string;
   downloadUrl: string;
+  originalUrl: string;
+  thumbnailUrl: string;
   album: "photos" | "profile" | "passport";
   filename: string;
 }
@@ -45,10 +49,6 @@ const albumDownloadLabels = {
   passport: "Download passport photo",
 } as const;
 
-function isPlaceholder(key: string, url: string) {
-  return /(?:^|\/)placeholders\//i.test(key) || /(?:^|\/)placeholders\//i.test(url);
-}
-
 function filenameFor(url: string, fallback: string) {
   try {
     const pathname = new URL(url, window.location.href).pathname;
@@ -60,25 +60,18 @@ function filenameFor(url: string, fallback: string) {
   return fallback;
 }
 
-function uniqueFilename(name: string, used: Set<string>) {
-  const dot = name.lastIndexOf(".");
-  const base = dot > 0 ? name.slice(0, dot) : name;
-  const ext = dot > 0 ? name.slice(dot) : "";
-  let candidate = name;
-  let index = 2;
-  while (used.has(candidate.toLowerCase())) candidate = `${base}-${index++}${ext}`;
-  used.add(candidate.toLowerCase());
-  return candidate;
-}
-
 async function downloadOne(item: GalleryItem): Promise<"downloaded" | "direct"> {
   let blob: Blob;
   try {
     const response = await fetch(item.downloadUrl, { mode: "cors", credentials: "omit" });
-    if (!response.ok) throw new Error(`${item.title}: server returned ${response.status}.`);
+    if (!response.ok) {
+      appLog("warn", "photo-download", "original-fetch-failed", response.status);
+      throw new Error("Original fetch failed");
+    }
     blob = await response.blob();
     if (blob.size === 0) throw new Error(`${item.title}: the downloaded file was empty.`);
   } catch {
+    appLog("warn", "photo-download", "direct-download-fallback");
     // A top-level request does not require CORS. The private-media route sets
     // Content-Disposition: attachment so this still downloads when fetch is blocked.
     const fallback = document.createElement("a");
@@ -114,36 +107,16 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
   const dialogWasOpenRef = useRef(false);
 
   const items = useMemo(() => {
-    const result: GalleryItem[] = [];
-    site.images.forEach((image, index) => {
-      const url = mediaUrl(image.key);
-      if (!url || isPlaceholder(image.key, url)) return;
-      result.push({
-        id: `work-${index}-${url}`,
-        title: image.alt.trim() || `Work photo ${index + 1}`,
-        url,
-        downloadUrl: mediaDownloadUrl(image.key) ?? url,
-        album: "photos",
-        filename: filenameFor(url, `work-photo-${index + 1}.jpg`),
-      });
-    });
-
-    const pictureKeys = [
-      { key: site.profilePhotoKey, title: "Portfolio portrait", album: "profile" as const, fallback: "portfolio-portrait.jpg" },
-      { key: site.passportPhotoKey, title: "Passport-size photo", album: "passport" as const, fallback: "passport-size-photo.jpg" },
-    ];
-    pictureKeys.forEach(({ key, title, album, fallback }) => {
-      const url = mediaUrl(key);
-      if (!key || !url || isPlaceholder(key, url)) return;
-      result.push({
-        id: `${title}-${url}`,
-        title,
-        url,
-        downloadUrl: mediaDownloadUrl(key) ?? url,
-        album,
-        filename: filenameFor(url, fallback),
-      });
-    });
+    const result: GalleryItem[] = publicPhotos(site).map((photo, index) => ({
+      id: photo.key,
+      title: photo.alt,
+      url: photo.previewUrl,
+      thumbnailUrl: photo.thumbnailUrl,
+      originalUrl: photo.originalUrl,
+      downloadUrl: photo.downloadUrl,
+      album: photo.category === "work" ? "photos" : photo.category === "portrait" ? "profile" : "passport",
+      filename: filenameFor(photo.key, `photo-${index + 1}`),
+    }));
     return result;
   }, [site]);
 
@@ -228,29 +201,18 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
     }
     setBusy(true);
     setNotice("");
-    const usedNames = new Set<string>();
-    const archive: Record<string, Uint8Array> = {};
-    const failures: string[] = [];
-    for (const item of selectedItems) {
-      try {
-        const response = await fetch(item.url, { mode: "cors", credentials: "omit" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.length === 0) throw new Error("empty response");
-      const folder = item.album === "profile"
-        ? "portfolio-portrait"
-        : item.album === "passport"
-          ? "passport-size-photo"
-          : "work-photos";
-        archive[`${folder}/${uniqueFilename(item.filename, usedNames)}`] = bytes;
-      } catch {
-        failures.push(item.title);
-      }
+    let result: Awaited<ReturnType<typeof createPhotoArchive>>;
+    try {
+      result = await createPhotoArchive(selectedItems);
+    } catch {
+      appLog("warn", "photo-download", "archive-creation-failed");
+      setNotice("The image archive could not be created. Try downloading the images individually.");
+      setBusy(false);
+      return;
     }
-    if (Object.keys(archive).length > 0) {
+    if (result.bytes !== null) {
       try {
-        const { zipSync } = await import("fflate");
-        const zipped = zipSync(archive, { level: 6 });
+        const zipped = result.bytes;
         const blob = new Blob([zipped], { type: "application/zip" });
         const localUrl = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
@@ -273,9 +235,9 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         return;
       }
     }
-    setNotice(failures.length > 0
-      ? `Saved ${Object.keys(archive).length} image(s) in a ZIP. Could not fetch: ${failures.join(", ")}. Check the file host's CORS settings or download those items individually.`
-      : `Downloaded ${Object.keys(archive).length} photo(s) in a ZIP.`);
+    setNotice(result.failures.length > 0
+      ? `Saved ${result.count} image(s) in a ZIP. Could not fetch: ${result.failures.join(", ")}. Check the file host's CORS settings or download those items individually.`
+      : `Downloaded ${result.count} photo(s) in a ZIP.`);
     setBusy(false);
   }
 
@@ -342,7 +304,7 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
                     <article className="group relative overflow-hidden rounded-2xl border border-border bg-card">
                       <div className="relative">
                         <button type="button" onClick={() => setSelectedId(item.id)} aria-label={`Preview ${item.title}`} className="block w-full touch-auto overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                          <PublicImage src={item.url} alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
+                          <PublicImage src={item.thumbnailUrl} fallbackSrc={item.originalUrl} srcSet={item.thumbnailUrl !== item.url ? `${item.thumbnailUrl} 640w, ${item.url} 1600w` : undefined} sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw" alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
                         </button>
                         <button
                           type="button"
@@ -366,11 +328,11 @@ export function GalleryChapter({ site }: GalleryChapterProps) {
         <dialog ref={dialogRef} aria-label={`Image preview: ${selected.title}`} onCancel={(event) => { event.preventDefault(); setSelectedId(null); }} onClick={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }} className="fixed inset-0 m-0 grid h-dvh max-h-none w-screen max-w-none place-items-center overscroll-none border-0 bg-black/85 p-4 text-white backdrop:bg-black">
           <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col items-center">
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white"><p className="truncate text-sm font-medium">{selected.title}</p><button ref={closeButtonRef} type="button" onClick={() => setSelectedId(null)} aria-label="Close image preview" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><X aria-hidden="true" className="size-5" /></button></div>
-            <PublicImage src={selected.url} alt={selected.title} className="max-h-[calc(90dvh-7rem)] max-w-full rounded-xl object-contain shadow-2xl" />
+            <PublicImage src={selected.url} fallbackSrc={selected.originalUrl} alt={selected.title} className="max-h-[calc(90dvh-7rem)] max-w-full rounded-xl object-contain shadow-2xl" />
             <div className="mt-3 flex items-center gap-3">
               <button type="button" onClick={() => { const next = (selectedImageIndex - 1 + selectedImages.length) % selectedImages.length; setSelectedId(selectedImages[next]?.id ?? null); }} aria-label="Previous image" className="grid size-11 place-items-center rounded-full border border-white/30 text-white hover:bg-white/10"><ChevronLeft aria-hidden="true" /></button>
               <button type="button" onClick={() => void saveItem(selected)} className="btn btn-secondary border-white/30 bg-white/10 text-white hover:bg-white/20"><Download aria-hidden="true" className="size-4" />Download photo</button>
-              <a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-medium text-white underline underline-offset-4">Open original</a>
+              <a href={selected.originalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-medium text-white underline underline-offset-4">Open original</a>
               <button type="button" onClick={() => { const next = (selectedImageIndex + 1) % selectedImages.length; setSelectedId(selectedImages[next]?.id ?? null); }} aria-label="Next image" className="grid size-11 place-items-center rounded-full border border-white/30 text-white hover:bg-white/10"><ChevronRight aria-hidden="true" /></button>
             </div>
           </div>

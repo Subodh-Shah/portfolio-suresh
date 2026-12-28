@@ -20,10 +20,11 @@ dark themes, keyboard navigation, reduced motion, and narrow screens from 320px.
 ## Reading the book
 
 - `/` is the title page and foreword.
-- `/records` contains the CV and separate profile/passport photo records.
-- `/gallery` organizes real work photos, profile pictures, and documents. The
-  original `/photos` path redirects to this chapter.
-- `/experience` contains the work history.
+- `/documents` contains the CV and public documents.
+- `/photos` organizes work photos, profile pictures, and passport-size photos.
+- Experience is available in the home page index. Legacy chapter URLs are supported.
+- `/secret-files` uses the same Firebase Admin sign-in and membership check as
+  `/admin`. It lists only files configured in the Worker-only private manifest.
 - Unrecognized public paths open the intentional **Not Written** chapter.
 - `/admin` remains the private Firebase CMS.
 
@@ -42,11 +43,31 @@ added in `/admin`.
 
 ## Local development
 
+### Viewing diagnostics
+
+Open browser developer tools → **Console**. Image, upload and content-refresh
+warnings appear with a `[portfolio]` prefix. Run `window.portfolioLogs()` to
+inspect the last 100 local events. Events include a timestamp, severity, feature,
+event name and HTTP status when available. Repeated console events are limited
+to once per minute per event. Logs reset on reload and omit file names, URLs,
+credentials and file contents. In **Network**, inspect the failed image request's
+HTTP status to distinguish a missing file from a failed redirect.
+
+For deployed Worker API request statuses, open Cloudflare **Workers & Pages →
+portfolio-suresh → Observability → Logs**, or run `npx wrangler tail` from the
+project directory. Logs are live unless retention is configured in Cloudflare.
+
 Requires Node 26 (see `.nvmrc`). Install dependencies:
 
 ```bash
 npm install
 ```
+
+The Vite-only server and static preview do not serve the Worker media routes.
+Requests to those routes can return the SPA HTML instead of image bytes, causing
+missing previews. Use the Worker development server to test B2-backed media.
+Image previews prefer display derivatives and fall back to originals. Original
+files remain the source for downloads and ZIP exports.
 
 The Vite-only server is for frontend work and does not provide media uploads.
 For uploads, use the Worker dev server instructions below. `.env.local` supplies
@@ -119,8 +140,10 @@ and size, then signs and sends the file to the private Backblaze B2 bucket. Each
 JPEG, PNG, WebP, or AVIF image is limited to 5 MiB; each PDF is limited to 10
 MiB. If Backblaze rejects an upload because its storage cap has been reached,
 the admin shows a toast with next steps. The browser never receives the B2
-application key. The bucket-restricted key needs `readFiles` and `writeFiles`
-capabilities.
+application key. The bucket-restricted key needs `readFiles`, `writeFiles`,
+`listFiles`, and `deleteFiles` capabilities. `listFiles` lets the Worker find
+stored B2 versions; `deleteFiles` lets it permanently remove superseded
+versions instead of only hiding the latest one.
 
 New uploads use keys like
 `public/portfolio/profile/2026/06/<uuid>.webp`,
@@ -148,6 +171,39 @@ uploads sent from the Vite-only `http://localhost:5173` server return 404 becaus
 that server has no `/api/media/upload` handler.
 
 The default Backblaze S3 endpoint is `https://s3.<region>.backblazeb2.com`.
+
+### Private files and password reset
+
+Private files uploaded from **Admin → Secret files** are stored under the
+private B2 bucket's `private-files/` prefix. The Worker-only
+`PRIVATE_FILES_CATALOG` Durable Object stores their filenames, content types,
+and original/thumbnail keys. `PRIVATE_FILES_MANIFEST` can also seed existing
+objects as a JSON array of those records. Do not add filenames, object keys, or
+file data to the repository. The Worker verifies Firebase tokens and the
+`admins/{uid}` role for each list, upload, replacement, removal, thumbnail, and
+original-file request. Replacements remove superseded B2 object versions, and
+cataloged cleanup keys are retried during later list requests if B2 temporarily
+rejects a delete. Admin saves and private-file list requests sweep the app-owned
+media prefixes and remove versions no longer referenced by the current public
+site or private catalog. Remove deletes the selected private original, preview,
+and earlier revisions from B2.
+Original downloads stream the stored object bytes and set the original filename
+and content type. Configure the private B2 bucket and deploy both Durable Object
+migrations before using uploads.
+
+The Admin sign-in page's password reset needs server-side settings for the
+configured administrator email, OTP hash pepper, transactional email provider,
+and Firebase Admin REST access: `ADMIN_GMAIL_ADDRESS`, `RESET_OTP_PEPPER`,
+`PASSWORD_RESET_EMAIL_URL`, `PASSWORD_RESET_EMAIL_API_KEY`,
+`PASSWORD_RESET_EMAIL_FROM`, `FIREBASE_ADMIN_CLIENT_EMAIL`,
+`FIREBASE_ADMIN_PRIVATE_KEY`, and `FIREBASE_PROJECT_ID`. Keep credentials in
+Cloudflare Worker secrets, not `.env.example` or client variables. The service
+account needs Identity Toolkit access to look up the configured account and
+update its password. The `PASSWORD_RESET_DO` Durable Object stores OTP hashes
+and short-lived metadata, atomically claims each code once, and enforces reset
+request rate limits. Live email
+delivery and Firebase Admin reset calls require provider and project
+credentials and have not been tested in this workspace.
 
 ## Request protection and Worker configuration
 

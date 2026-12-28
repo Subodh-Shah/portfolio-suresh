@@ -1,3 +1,5 @@
+import { appLog } from "./appLog";
+
 // Only public preview images use this cache. Download requests always bypass it.
 export const PUBLIC_IMAGE_CACHE_TTL_MS = 5 * 60_000;
 const CACHE_NAME = "portfolio-public-images-v1";
@@ -56,18 +58,30 @@ async function loadImage(url: string): Promise<Blob | null> {
     if (previous) await cache.delete(url);
     if (Date.now() < retryFetchAfter) return null;
     let response: Response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8_000);
     try {
-      response = await fetch(url);
+      response = await fetch(url, { signal: controller.signal });
       retryFetchAfter = 0;
     } catch (error) {
+      appLog("warn", "image", "preview-fetch-network-failed");
       // Cross-origin redirects can be blocked by CORS. Avoid repeating the
       // failed fetch before falling back to the browser's native image load.
       if (error instanceof TypeError) retryFetchAfter = Date.now() + 60_000;
       return null;
+    } finally {
+      clearTimeout(timeout);
     }
     const contentType = response.headers.get("content-type")?.split(";")[0].trim() ?? "";
     const length = Number(response.headers.get("content-length"));
-    if (!response.ok || !contentType.startsWith("image/") || length > MAX_IMAGE_BYTES) return null;
+    if (!response.ok) {
+      appLog("warn", "image", "preview-http-failed", response.status);
+      return null;
+    }
+    if (!contentType.startsWith("image/") || length > MAX_IMAGE_BYTES) {
+      appLog("warn", "image", "preview-response-unexpected");
+      return null;
+    }
     const blob = await response.blob();
     if (blob.size === 0 || blob.size > MAX_IMAGE_BYTES) return null;
     // Rebuild the response so the redirected URL is never retained in Cache Storage.

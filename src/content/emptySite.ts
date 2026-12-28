@@ -8,5 +8,6 @@ export const emptySite: SiteContent = {
   intro: "",
   socials: [],
   images: [],
+  files: [],
   experience: [],
 };

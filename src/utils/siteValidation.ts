@@ -1,4 +1,4 @@
-import type { ExperienceEntry, HeroImage, SiteContent, SocialLink } from "../types/site";
+import type { ExperienceEntry, HeroImage, MediaFile, SiteContent, SocialLink } from "../types/site";
 import {
   MAX_EXPERIENCE_ENTRIES,
   MAX_SOCIAL_LINKS,
@@ -415,6 +415,47 @@ export function validateImages(images: HeroImage[]): FieldErrors {
   return compactErrors(entries);
 }
 
+/** Validate library metadata without imposing a file-count limit. */
+export function validateMediaFiles(files: MediaFile[]): FieldErrors {
+  const errors: FieldErrors = {};
+  const seen = new Set<string>();
+  files.forEach((file, index) => {
+    const prefix = `file-${index}`;
+    if (!["work-photo", "passport-photo", "document"].includes(file.type)) {
+      errors[`${prefix}-type`] = "Choose a supported file type.";
+    }
+    for (const field of ["originalKey", "displayKey", "thumbnailKey"] as const) {
+      const value = file[field]?.trim() ?? "";
+      const error = field === "originalKey" && value === ""
+        ? "Original file is required."
+        : value !== "" && !isMediaReference(value)
+          ? "Enter a valid media reference."
+          : null;
+      if (error) errors[`${prefix}-${field}`] = error;
+    }
+    const original = file.originalKey.trim();
+    if (original && seen.has(original)) errors[`${prefix}-originalKey`] = "This file is already in the library.";
+    seen.add(original);
+    const contentType = file.contentType?.trim().toLowerCase();
+    const allowedTypes = file.type === "document"
+      ? ["application/pdf"]
+      : ["image/jpeg", "image/png", "image/webp", "image/avif"];
+    if (contentType && !allowedTypes.includes(contentType)) {
+      errors[`${prefix}-contentType`] = "Content type does not match the selected file type.";
+    }
+    if (file.type === "document") {
+      const title = file.title?.trim() ?? "";
+      const error = requiredError("Document title", title) ?? maxLengthError("Document title", title, LIMITS.imageAlt);
+      if (error) errors[`${prefix}-title`] = error;
+    } else {
+      const alt = file.alt?.trim() ?? "";
+      const error = requiredError("Alt text", alt) ?? minLengthError("Alt text", alt, MIN_LIMITS.imageAlt) ?? maxLengthError("Alt text", alt, LIMITS.imageAlt);
+      if (error) errors[`${prefix}-alt`] = error;
+    }
+  });
+  return errors;
+}
+
 export function experienceFormFromEntry(entry: ExperienceEntry): ExperienceFormValues {
   return normalizeExperienceForm({
     role: entry.role,
@@ -612,7 +653,7 @@ export function validateSiteContent(site: SiteContent): FieldErrors {
   for (const [key, message] of Object.entries(validateSocials(site.socials))) {
     entries[key] = message;
   }
-  for (const [key, message] of Object.entries(validateImages(site.images))) {
+  for (const [key, message] of Object.entries(validateMediaFiles(site.files))) {
     entries[key] = message;
   }
   if (site.experience.length > MAX_EXPERIENCE_ENTRIES) {

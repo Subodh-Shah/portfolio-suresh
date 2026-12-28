@@ -83,7 +83,7 @@ export function Hero({ site }: HeroProps) {
         </div>
         {hasImages && (
           <div className="mx-auto w-full max-w-[22rem] md:mr-0">
-            <HeroImageStack images={portfolioImages} />
+            <HeroImageStack images={portfolioImages} thumbnailKey={site.profilePhotoThumbnailKey ?? site.profilePhotoDisplayKey} />
             <p className="mt-5 text-right font-serif text-sm italic text-muted-foreground">
               Portfolio portrait of {displayName}
             </p>

@@ -1,12 +1,19 @@
 import { ImagePlus, LoaderCircle, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { uploadMediaFile } from "../../services/mediaUpload";
+import { uploadMediaFile, validateMediaFile } from "../../services/mediaUpload";
+import { createImageVariants } from "../../services/imageVariants";
 import { isAppError } from "../../utils/firebaseErrors";
+import { appLog } from "../../utils/appLog";
 import { mediaUrl } from "../../utils/media";
 import { useAdminToast } from "./Toast";
 
 type MediaCategory = "profile" | "passport" | "resume" | "hero";
+
+export interface UploadedVariants {
+  thumbnailKey: string;
+  displayKey: string;
+}
 
 interface MediaUploadFieldProps {
   id: string;
@@ -18,7 +25,7 @@ interface MediaUploadFieldProps {
   preview?: "image" | "document";
   previewShape?: "square" | "passport";
   disabled?: boolean;
-  onUploaded: (url: string) => void;
+  onUploaded: (url: string, variants?: UploadedVariants) => void;
   onClear?: () => void;
   onUploadingChange?: (busy: boolean) => void;
   onPreviewChange?: (previewUrl: string | null) => void;
@@ -88,14 +95,29 @@ export function MediaUploadField({
     setBusy(true);
     onUploadingChange?.(true);
     try {
+      let variants: Awaited<ReturnType<typeof createImageVariants>> | null = null;
+      if (category !== "resume") {
+        await validateMediaFile(file, category);
+        try {
+          variants = await createImageVariants(file);
+        } catch {
+          throw new Error("Could not generate WebP display copies. Try another image or browser.");
+        }
+      }
       const url = await uploadMediaFile(
         file,
         category,
         (value) => setProgress(Math.round(value * 100)),
       );
-      onUploaded(url);
+      if (variants === null) onUploaded(url);
+      else {
+        const thumbnailKey = await uploadMediaFile(variants.thumbnail, category);
+        const displayKey = await uploadMediaFile(variants.display, category);
+        onUploaded(url, { thumbnailKey, displayKey });
+      }
       setUploadComplete(true);
     } catch (cause) {
+      appLog("error", "upload", "upload-failed");
       const message = cause instanceof Error ? cause.message : "Upload failed. Please try again.";
       setUploadError(message);
       if (isAppError(cause) && (cause.code === "quota" || cause.code === "unavailable")) {

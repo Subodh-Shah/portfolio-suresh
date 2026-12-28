@@ -6,6 +6,7 @@ import { PublicImage } from "./PublicImage";
 
 interface HeroImageStackProps {
   images: HeroImage[];
+  thumbnailKey?: string;
 }
 
 const CARD_POSITIONS = [
@@ -17,7 +18,7 @@ const CARD_POSITIONS = [
   "z-10 translate-x-3 translate-y-2 rotate-[6deg] group-hover:translate-x-5 group-hover:rotate-[9deg] md:translate-x-4",
 ];
 
-export function HeroImageStack({ images }: HeroImageStackProps) {
+export function HeroImageStack({ images, thumbnailKey }: HeroImageStackProps) {
   const resolved = images
     .flatMap((image) => {
       const src = mediaUrl(image.key);
@@ -42,7 +43,8 @@ export function HeroImageStack({ images }: HeroImageStackProps) {
           )}
         >
           <PublicImage
-            src={image.src}
+            src={mediaUrl(thumbnailKey) ?? image.src}
+            fallbackSrc={image.src}
             alt={image.alt}
             width={600}
             height={800}

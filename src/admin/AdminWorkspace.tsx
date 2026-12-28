@@ -14,12 +14,16 @@ import { BioEditor } from "./pages/BioEditor";
 import { ExperienceEditor } from "./pages/ExperienceEditor";
 import { ImagesEditor } from "./pages/ImagesEditor";
 import { SocialsEditor } from "./pages/SocialsEditor";
+import { SecretFilesPanel } from "./pages/SecretFilesPanel";
+import { AccountSettings } from "./pages/AccountSettings";
 
 const TABS = [
   { id: "bio", label: "Profile" },
   { id: "images", label: "Photos" },
+  { id: "secret", label: "Secret files" },
   { id: "socials", label: "Social links" },
   { id: "experience", label: "Experience" },
+  { id: "account", label: "Account" },
 ] as const;
 
 type AdminTab = (typeof TABS)[number]["id"];
@@ -177,7 +181,7 @@ export function AdminWorkspace() {
 
               <div className="mt-5">
                 <Alert tone="info">
-                  Everything saved here is public. Visitors can read the profile
+                  Public portfolio changes are visible to visitors. They can read the profile
                   and download files listed under Documents, including the
                   passport-size photo and CV. Do not upload files you want to
                   keep private.
@@ -203,10 +207,10 @@ export function AdminWorkspace() {
                           href={`#${item.id}`}
                           aria-current={active ? "page" : undefined}
                           className={clsx(
-                            "inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "inline-flex min-h-11 items-center border-b-2 px-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             active
-                              ? "border-accent bg-accent font-medium text-accent-foreground"
-                              : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                              ? "border-accent font-medium text-accent"
+                              : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
                           )}
                         >
                           {item.label}
@@ -224,6 +228,10 @@ export function AdminWorkspace() {
                 {tab === "images" && (
                   <ImagesEditor site={baseSite} onSaved={handleSaved} />
                 )}
+                {tab === "secret" && (
+                  <SecretFilesPanel />
+                )}
+                {tab === "account" && <AccountSettings />}
                 {tab === "socials" && (
                   <SocialsEditor site={baseSite} onSaved={handleSaved} />
                 )}

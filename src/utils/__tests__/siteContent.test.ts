@@ -32,6 +32,7 @@ describe("normalizeSiteContent", () => {
       intro: "Hello",
       socials: [],
       images: [],
+      files: [],
       experience: [],
       footerNote: "note",
     });
@@ -172,21 +173,43 @@ describe("serializeSiteContent", () => {
     intro: "Hello",
   };
 
+  it("migrates legacy references once and preserves typed derivatives on round-trip", () => {
+    const legacy = normalizeSiteContent({
+      ...base,
+      images: [{ key: "/photos/a.jpg", alt: "Work photo" }, { key: "/photos/a.jpg", alt: "Duplicate" }],
+      passportPhotoKey: "https://example.com/passport.png",
+      profilePhotoKey: "/portrait.jpg",
+    });
+    if (!legacy) throw new Error("Expected a site");
+    expect(legacy.files).toEqual([
+      { type: "work-photo", originalKey: "/photos/a.jpg", alt: "Work photo" },
+      { type: "passport-photo", originalKey: "https://example.com/passport.png", alt: "Passport-size photo" },
+    ]);
+    legacy.files[0].displayKey = "files/display.webp";
+    legacy.files[0].thumbnailKey = "files/thumb.webp";
+    const payload = serializeSiteContent(legacy);
+    expect(payload).not.toHaveProperty("images");
+    expect(payload).not.toHaveProperty("passportPhotoKey");
+    expect(normalizeSiteContent(payload)).toEqual(legacy);
+    expect(normalizeSiteContent({ ...payload, images: [{ key: "/old.jpg", alt: "Old" }] })?.files).toEqual(legacy.files);
+  });
+
   it("produces a plain payload with schemaVersion and omits blank optionals", () => {
     const payload = serializeSiteContent({
       ...base,
       socials: [],
       images: [],
+      files: [],
       experience: [],
     });
     expect(payload).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       name: "Suresh",
       role: "Engineer",
       location: "Nepal",
       intro: "Hello",
       socials: [],
-      images: [],
+      files: [],
       experience: [],
     });
   });
@@ -201,6 +224,10 @@ describe("serializeSiteContent", () => {
       footerNote: "Note",
       socials: [{ label: "GitHub", href: "https://github.com/x" }],
       images: [{ key: "images/a.webp", alt: "A" }],
+      files: [
+        { type: "work-photo", originalKey: "images/a.webp", alt: "A" },
+        { type: "passport-photo", originalKey: "https://storage.example/passport/photo.webp", alt: "Passport-size photo" },
+      ],
       experience: [
         {
           id: "e1",
@@ -218,7 +245,10 @@ describe("serializeSiteContent", () => {
     });
     expect(payload).toMatchObject({
       email: "hi@example.com",
-      passportPhotoKey: "https://storage.example/passport/photo.webp",
+      files: [
+        { type: "work-photo", originalKey: "images/a.webp", alt: "A" },
+        { type: "passport-photo", originalKey: "https://storage.example/passport/photo.webp", alt: "Passport-size photo" },
+      ],
       resumeKey: "cv/suresh.pdf",
       footerNote: "Note",
       experience: [
@@ -266,11 +296,12 @@ describe("serializeSiteContent", () => {
         { label: "  ", href: " " },
       ],
       images: [{ key: "images/a.webp", alt: "A" }, { key: " ", alt: " " }],
+      files: [{ type: "work-photo", originalKey: "images/a.webp", alt: "A" }],
       experience: [],
     });
     expect(payload.socials).toEqual([
       { label: "GitHub", href: "https://github.com/x" },
     ]);
-    expect(payload.images).toEqual([{ key: "images/a.webp", alt: "A" }]);
+    expect(payload.files).toEqual([{ type: "work-photo", originalKey: "images/a.webp", alt: "A" }]);
   });
 });

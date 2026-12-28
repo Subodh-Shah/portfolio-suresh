@@ -24,7 +24,7 @@ export function DocumentCard({ document, nested = false }: { document: PublicDoc
         </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
-        <CvPreview previewUrl={document.previewUrl} downloadUrl={document.downloadUrl} />
+        <CvPreview title={document.title} previewUrl={document.previewUrl} downloadUrl={document.downloadUrl} />
         <a href={document.downloadUrl} download target="_blank" rel="noopener noreferrer" className="btn btn-primary">
           <Download aria-hidden="true" className="size-4" />
           Download {document.title}
