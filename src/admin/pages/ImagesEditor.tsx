@@ -64,13 +64,13 @@ export function ImagesEditor({ site, onSaved }: { site: SiteContent; onSaved: (s
     if (result.ok) {
       onSaved(result.data);
       setRows(rowsFrom(result.data.site));
-      toast.show("success", "Photo library saved.");
+      toast.show("success", "Files library saved.");
     } else toast.show("error", result.error.message);
   }
 
   return (
     <section className="panel p-5 sm:p-6" aria-labelledby="library-heading">
-      <EditorHeader id="library-heading" title="Photo library" description="Manage work photos, passport-size photos and public documents." />
+      <EditorHeader id="library-heading" title="Files library" description="Manage work photos, passport-size photos and public documents." />
       <form onSubmit={event => void submit(event)} className="mt-6 space-y-4">
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { setDraft({ type: "work-photo", originalKey: "" }); setError(""); }}>
           <ImagePlus aria-hidden="true" className="size-4" /> Add to library
@@ -108,7 +108,7 @@ export function ImagesEditor({ site, onSaved }: { site: SiteContent; onSaved: (s
           <button type="button" className="btn btn-secondary" disabled={busy || !dirty} onClick={() => setRows(rowsFrom(site))}>Reset</button>
         </div>
       </form>
-      {draft && <AdminDialog open title="Add to photo library" closeDisabled={uploading} onClose={() => { if (!uploading) setDraft(null); }}>
+      {draft && <AdminDialog open title="Add file to library" closeDisabled={uploading} onClose={() => { if (!uploading) setDraft(null); }}>
         <div className="space-y-4">
           <label className="field-label">File type
             <select className="field-input mt-1" value={draft.type} disabled={uploading} onChange={event => setDraft({ type: event.target.value as FileType, originalKey: "" })}>

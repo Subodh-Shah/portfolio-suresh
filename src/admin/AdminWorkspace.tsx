@@ -19,7 +19,7 @@ import { AccountSettings } from "./pages/AccountSettings";
 
 const TABS = [
   { id: "bio", label: "Profile" },
-  { id: "images", label: "Photos" },
+  { id: "images", label: "Files" },
   { id: "secret", label: "Secret files" },
   { id: "socials", label: "Social links" },
   { id: "experience", label: "Experience" },
